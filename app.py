@@ -49,7 +49,11 @@ def simplify_visual_meshes(model):
             vertices, normals, faces = (assets[f"{key}:{part}"] for part in ("vertices", "normals", "faces"))
             if len(vertices) > model.mesh_vertnum[mesh_id] or len(faces) > model.mesh_facenum[mesh_id]:
                 raise ValueError("Demo visual mesh exceeds its original allocation")
-            for name, values in (("vert", vertices), ("normal", normals), ("face", faces)):
+            for name, values in (
+                ("vert", vertices),
+                ("normal", normals),
+                ("face", faces),
+            ):
                 start = getattr(model, f"mesh_{name}adr")[mesh_id]
                 getattr(model, f"mesh_{name}")[start : start + len(values)] = values
                 getattr(model, f"mesh_{name}num")[mesh_id] = len(values)
@@ -60,7 +64,7 @@ def simplify_visual_meshes(model):
 
 
 class KeyboardController:
-    """Bound each incremental IK solve instead of accumulating unreachable pose targets."""
+    """Control fingertip XYZ and tool tilt/roll with one bounded five-axis IK task."""
 
     def __init__(self, model, joint_names):
         """Cache the arm's kinematic indices and joint/actuator bounds."""
@@ -76,13 +80,17 @@ class KeyboardController:
         self.site = model.site("gripperframe").id
         self.jac_pos = np.zeros((3, model.nv))
         self.jac_rot = np.zeros_like(self.jac_pos)
+        self.last_axes = None
 
     @staticmethod
     def _bounded_solve(matrix, residual, lower, upper):
         """Solve a small damped box-constrained least squares problem by coordinate descent."""
-        hessian = matrix.T @ matrix + np.eye(matrix.shape[1]) * 0.006**2
+        hessian = matrix.T @ matrix + np.eye(matrix.shape[1]) * 0.002**2
         gradient = matrix.T @ residual
-        step = np.clip(np.zeros(matrix.shape[1]), lower, upper)
+        unconstrained = np.linalg.solve(hessian, gradient)
+        if np.all(unconstrained >= lower) and np.all(unconstrained <= upper):
+            return unconstrained
+        step = np.clip(unconstrained, lower, upper)
         for _ in range(80):
             previous = step.copy()
             for joint in range(len(step)):
@@ -92,45 +100,89 @@ class KeyboardController:
                 break
         return step
 
-    def jog(self, measured, gripper_target, axes, dt):
-        """Return a joint target near the measured pose and an optional limit explanation.
-
-        `axes` are world XYZ velocity, wrist flex, wrist roll and gripper opening. Translation
-        softly preserves the achieved tool orientation, compensating wrist roll when feasible; wrist flex is a direct bounded jog and may
-        move the tool tip. No desired position or orientation persists between calls.
-        """
-        q = np.deg2rad(np.asarray(measured, dtype=float))
-        q[5] = self.lo[5] + measured[5] / 100 * (self.hi[5] - self.lo[5])
-        q = np.clip(q, self.lo, self.hi)
+    def _kinematics(self, q):
         self.data.qpos[self.qadr] = q
         mujoco.mj_kinematics(self.model, self.data)
         mujoco.mj_comPos(self.model, self.data)
         mujoco.mj_jacSite(self.model, self.data, self.jac_pos, self.jac_rot, self.site)
-        displacement = np.asarray(axes[:3]) * 0.065 * dt
+
+    @staticmethod
+    def _rotate(orientation, rotation):
+        angle = np.linalg.norm(rotation)
+        if not angle:
+            return orientation.copy()
+        x, y, z = rotation / angle
+        skew = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]])
+        return (np.eye(3) + np.sin(angle) * skew + (1 - np.cos(angle)) * skew @ skew) @ orientation
+
+    def jog(self, measured, gripper_target, axes, dt):
+        """Jog world XYZ plus tool tilt/roll, keeping the other task coordinates fixed.
+
+        Tilt and roll are rotations about the current wrist flex/roll axes, not direct
+        joint commands. The third rotation component is free: five joints cannot hold a full 6D pose.
+        Pose tracking corrects motor lag; bounded targets and rebasing on release/direction
+        changes prevent blocked motion from queuing up future movement.
+        """
+        q = np.deg2rad(np.asarray(measured, dtype=float))
+        q[5] = self.lo[5] + measured[5] / 100 * (self.hi[5] - self.lo[5])
+        q = np.clip(q, self.lo, self.hi)
+        self._kinematics(q)
+        start = q.copy()
+        actual_position = self.data.site_xpos[self.site].copy()
+        actual_orientation = self.data.site_xmat[self.site].reshape(3, 3).copy()
+        axes = np.asarray(axes, dtype=float)
+        if self.last_axes is None or not np.array_equal(axes[:5], self.last_axes):
+            self.position_target = actual_position
+            self.orientation_target = actual_orientation
+            # These two orthogonal world axes define the achievable orientation task.
+            self.orientation_basis = self.jac_rot[:, self.dofs[3:5]].T.copy()
+        self.last_axes = axes[:5].copy()
+        basis = self.orientation_basis
+        # Bound tracking error even against a collision or limit.
+        position = actual_position + np.clip(self.position_target - actual_position, -0.008, 0.008)
+        position += axes[:3] * 0.065 * dt
+        angular_error = 0.5 * np.cross(actual_orientation.T, self.orientation_target.T).sum(axis=0)
+        angular_error = basis.T @ (basis @ angular_error)
+        angular_error *= min(1, 0.15 / max(np.linalg.norm(angular_error), 1e-12))
+        orientation = self._rotate(actual_orientation, angular_error)
+        rotation = basis.T @ (axes[3:5] * [0.8, np.deg2rad(65)] * dt)
+        orientation = self._rotate(orientation, rotation)
+        self.position_target, self.orientation_target = position, orientation
+        # Limit the whole solve, including compensation, to the same per-joint speed.
+        lower = np.maximum(self.lo[:5], start[:5] - 1.2 * dt)
+        upper = np.minimum(self.hi[:5], start[:5] + 1.2 * dt)
+
+        def error():
+            actual = self.data.site_xmat[self.site].reshape(3, 3)
+            angular = 0.5 * np.cross(actual.T, orientation.T).sum(axis=0)
+            return np.concatenate([position - self.data.site_xpos[self.site], 0.1 * (basis @ angular)])
+
+        residual = error()
+        for _ in range(8):
+            if np.linalg.norm(residual[:3]) < 2e-5 and np.linalg.norm(residual[3:]) < 2e-5:
+                break
+            matrix = np.vstack([self.jac_pos[:, self.dofs], 0.1 * basis @ self.jac_rot[:, self.dofs]])
+            step = self._bounded_solve(matrix, residual, lower - q[:5], upper - q[:5])
+            if np.max(np.abs(step)) < 1e-7:
+                break
+            # Backtrack if a nonlinear step makes the requested task worse near a singularity.
+            accepted = False
+            for scale in (1, 0.5, 0.25):
+                candidate = q.copy()
+                candidate[:5] += scale * step
+                self._kinematics(candidate)
+                candidate_error = error()
+                if candidate_error @ candidate_error < residual @ residual:
+                    q, residual = candidate, candidate_error
+                    accepted = True
+                    break
+            if not accepted:
+                self._kinematics(q)
+                break
         limited = ""
-        if np.any(displacement):
-            # Orientation is a preference, so a wrist limit cannot pin Cartesian movement.
-            matrix = np.vstack([self.jac_pos[:, self.dofs], 0.06 * self.jac_rot[:, self.dofs]])
-            residual = np.concatenate([displacement, np.zeros(3)])
-            max_step = 1.2 * dt
-            lower = np.maximum(self.lo[:5] - q[:5], -max_step)
-            upper = np.minimum(self.hi[:5] - q[:5], max_step)
-            step = self._bounded_solve(matrix, residual, lower, upper)
-            achieved = self.jac_pos[:, self.dofs] @ step
-            if achieved @ displacement < 0.2 * (displacement @ displacement):
-                limited = "reach"
-            # Reach/joint limits take priority over an impossible orientation hold.
-            if achieved @ displacement < 0.4 * (displacement @ displacement):
-                relaxed = self._bounded_solve(matrix[:3], displacement, lower, upper)
-                if (self.jac_pos[:, self.dofs] @ relaxed) @ displacement > achieved @ displacement:
-                    step = relaxed
-                    limited = "orientation"
-            q[:5] += step
-        # Jog tilt directly, rather than asking IK to keep a fixed tip at an impossible angle.
-        requested = q[3:5] + np.array(axes[3:5]) * np.array([0.8, np.deg2rad(65)]) * dt
-        q[3:5] = np.clip(requested, self.lo[3:5], self.hi[3:5])
-        if np.any(np.abs(q[3:5] - requested) > 1e-7):
-            limited = "joint"
+        if np.linalg.norm(residual[:3]) > 0.0005 or np.linalg.norm(residual[3:]) > 0.001:
+            at_limit = np.any((q[:5] - self.lo[:5] < 1e-5) | (self.hi[:5] - q[:5] < 1e-5))
+            limited = "joint" if at_limit else "reach"
         target = np.rad2deg(q)
         target[5] = np.clip(gripper_target + axes[5] * 100 * dt, 0, 100)
         return target, limited
@@ -179,7 +231,7 @@ class DemoSession:
         self.last_action = self.target.copy()
 
     def move_tip(self, axes, dt):
-        """Rebase each keyboard jog on measured joints, including after blocked motion."""
+        """Track the bounded Cartesian target from the measured joints."""
         measured = self.world.joint_state().astype(float)
         self.target, self.motion_limit = self.controller.jog(measured, self.target[5], axes, dt)
         self.last_action = measured
@@ -200,6 +252,8 @@ class DemoSession:
             self.target[5] = 90 if self.target[5] < 50 else 0
         elif command != "step":
             raise ValueError("Unknown command")
+        if command in ("home", "joints"):
+            self.controller.last_axes = None
         dt = min(max(time.monotonic() - self.last_time, 1 / 30), 0.1)
         self.last_time = time.monotonic()
         axes = np.asarray(message.get("axes", [0] * 6), dtype=float)
@@ -210,6 +264,8 @@ class DemoSession:
         if not self.ended:
             if np.any(axes):
                 self.move_tip(np.clip(axes, -1, 1), dt * (0.3 if message.get("precision") else 1))
+            else:
+                self.controller.last_axes = None
             # Advance the original 30 Hz physics, rendering only once per browser update.
             ticks = max(1, min(3, round(dt * 30)))
             delta = np.clip(self.target - self.last_action, [-5] * 5 + [-12], [5] * 5 + [12])

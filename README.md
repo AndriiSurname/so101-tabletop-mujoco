@@ -30,11 +30,11 @@ Click **Start simulation**, then click the main camera view to focus keyboard co
 | Hold Shift, or Slow mode | Precision movement                               |
 | Joint sliders            | Set each joint target directly                   |
 
-During Cartesian movement, IK also compensates wrist roll and tries to keep the gripper's current orientation. The five arm joints cannot hold every orientation everywhere; movement takes priority at a reach or joint limit. Arrow keys still provide explicit wrist tilt and roll.
+The demo solves XYZ position, tool tilt and tool roll together. Translation preserves the two controlled orientation components; tilt and roll compensate with the arm to keep the fingertip in place. The third orientation component is free because the arm has five joints. Joint limits, reach and contact can prevent a requested pose; the controller reports limits without accumulating unreachable targets.
 
 The on-screen buttons also support holding with a mouse or touch. Release stops changing the target; physics continues. **Reset** replays the same seed, **New scene** randomizes it, and **Home pose** folds the arm without resetting the objects. The goal is to put all four cubes into the green box.
 
-The demo uses the original scene and physics. Only the browser app substitutes lower-detail visual meshes and renders 320 × 240 camera images without shadows or reflections, using Mesa software rendering. Collision meshes, masses, inertias, physics and the distributed environment's default 640 × 480 observations remain unchanged. Frames stream continuously, without waiting for a browser round trip; hidden tabs pause rendering. Actual Space performance depends on load. There are at most two active sessions by default (`DEMO_MAX_SESSIONS`). End a session using the footer button or by closing its tab.
+The demo uses the original scene and physics. Only the browser app substitutes lower-detail visual meshes and renders 320 × 240 camera images without shadows or reflections, using Mesa software rendering. Collision meshes, masses, inertias, physics and the distributed environment's default 640 × 480 observations remain unchanged. Frames stream continuously, without waiting for a browser round trip; hidden tabs pause rendering. Actual Space performance depends on load. There are at most two active sessions by default (`DEMO_MAX_SESSIONS`). End a session using the button in the controls panel or by closing its tab.
 
 ## Run the web demo locally
 

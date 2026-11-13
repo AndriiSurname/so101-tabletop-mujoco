@@ -119,9 +119,7 @@ function render(frame) {
     setStatus(
       frame.motion_limit === "joint"
         ? "This joint is at its limit. Reverse the wrist control, or use Home pose."
-        : frame.motion_limit === "orientation"
-          ? "The arm cannot hold this orientation here; allowing the wrist to adjust."
-          : "At a reach or contact limit. Try another direction, or use Home pose.",
+        : "At a reach or contact limit. Try another direction, or use Home pose.",
     );
   } else if (lastMotionLimit) {
     setStatus("");
