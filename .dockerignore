@@ -1,0 +1,7 @@
+.venv
+.cache
+.git
+__pycache__
+.preview
+
+.ruff_cache/

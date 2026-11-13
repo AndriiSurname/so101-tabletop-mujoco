@@ -1,0 +1,5 @@
+-r requirements.txt
+fastapi==0.162.6
+uvicorn==0.54.0
+websockets==17.4
+pillow==13.0.0

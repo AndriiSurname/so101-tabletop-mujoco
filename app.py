@@ -1,0 +1,343 @@
+"""CPU-only keyboard demo for the bundled SO-101 EnvHub, with one world per visitor."""
+
+import asyncio
+import base64
+import io
+import logging
+import os
+import time
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+# Set the renderer before importing MuJoCo. The EnvHub entry point itself stays runtime-neutral.
+os.environ.setdefault("MUJOCO_GL", "osmesa")
+os.environ.setdefault("PYOPENGL_PLATFORM", os.environ["MUJOCO_GL"])
+os.environ.setdefault("LP_NUM_THREADS", "2")
+
+import mujoco
+import numpy as np
+import uvicorn
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from PIL import Image
+
+from env import DEFAULTS, HOME, JOINTS, SO101Env
+
+logger = logging.getLogger(__name__)
+
+ROOT = Path(__file__).absolute().parent
+MAX_SESSIONS = int(os.environ.get("DEMO_MAX_SESSIONS", "2"))
+active_sessions = 0
+app = FastAPI(title="SO-101 tabletop", docs_url=None, redoc_url=None)
+app.mount("/demo", StaticFiles(directory=ROOT / "demo"), name="demo")
+
+
+def simplify_visual_meshes(model):
+    """Load lower-detail render meshes, never modifying a mesh used for collisions."""
+    with np.load(ROOT / "demo" / "visual_meshes.npz", allow_pickle=False) as assets:
+        for mesh_id in range(model.nmesh):
+            key = model.mesh(mesh_id).name
+            if f"{key}:vertices" not in assets:
+                continue
+            users = np.flatnonzero(
+                (model.geom_type == mujoco.mjtGeom.mjGEOM_MESH) & (model.geom_dataid == mesh_id)
+            )
+            if np.any(model.geom_contype[users] | model.geom_conaffinity[users]):
+                raise ValueError("Demo visual asset refers to a collision mesh")
+            vertices, normals, faces = (assets[f"{key}:{part}"] for part in ("vertices", "normals", "faces"))
+            if len(vertices) > model.mesh_vertnum[mesh_id] or len(faces) > model.mesh_facenum[mesh_id]:
+                raise ValueError("Demo visual mesh exceeds its original allocation")
+            for name, values in (("vert", vertices), ("normal", normals), ("face", faces)):
+                start = getattr(model, f"mesh_{name}adr")[mesh_id]
+                getattr(model, f"mesh_{name}")[start : start + len(values)] = values
+                getattr(model, f"mesh_{name}num")[mesh_id] = len(values)
+            start = model.mesh_faceadr[mesh_id]
+            model.mesh_facenormal[start : start + len(faces)] = faces
+            # These visual-only meshes do not need a convex collision graph.
+            model.mesh_graphadr[mesh_id] = -1
+
+
+class KeyboardController:
+    """Bound each incremental IK solve instead of accumulating unreachable pose targets."""
+
+    def __init__(self, model, joint_names):
+        """Cache the arm's kinematic indices and joint/actuator bounds."""
+        self.model = model
+        self.data = mujoco.MjData(model)
+        self.qadr = np.array([model.joint(name).qposadr[0] for name in joint_names])
+        self.dofs = np.array([model.joint(name).dofadr[0] for name in joint_names[:5]])
+        actuators = np.array([model.actuator(name).id for name in joint_names])
+        self.lo, self.hi = model.actuator_ctrlrange[actuators].T.copy()
+        joints = np.array([model.joint(name).range for name in joint_names])
+        self.lo = np.maximum(self.lo, joints[:, 0])
+        self.hi = np.minimum(self.hi, joints[:, 1])
+        self.site = model.site("gripperframe").id
+        self.jac_pos = np.zeros((3, model.nv))
+        self.jac_rot = np.zeros_like(self.jac_pos)
+
+    @staticmethod
+    def _bounded_solve(matrix, residual, lower, upper):
+        """Solve a small damped box-constrained least squares problem by coordinate descent."""
+        hessian = matrix.T @ matrix + np.eye(matrix.shape[1]) * 0.006**2
+        gradient = matrix.T @ residual
+        step = np.clip(np.zeros(matrix.shape[1]), lower, upper)
+        for _ in range(80):
+            previous = step.copy()
+            for joint in range(len(step)):
+                correction = (gradient[joint] - hessian[joint] @ step) / hessian[joint, joint]
+                step[joint] = np.clip(step[joint] + correction, lower[joint], upper[joint])
+            if np.max(np.abs(step - previous)) < 1e-7:
+                break
+        return step
+
+    def jog(self, measured, gripper_target, axes, dt):
+        """Return a joint target near the measured pose and an optional limit explanation.
+
+        `axes` are world XYZ velocity, wrist flex, wrist roll and gripper opening. Translation
+        softly preserves the achieved tool orientation, compensating wrist roll when feasible; wrist flex is a direct bounded jog and may
+        move the tool tip. No desired position or orientation persists between calls.
+        """
+        q = np.deg2rad(np.asarray(measured, dtype=float))
+        q[5] = self.lo[5] + measured[5] / 100 * (self.hi[5] - self.lo[5])
+        q = np.clip(q, self.lo, self.hi)
+        self.data.qpos[self.qadr] = q
+        mujoco.mj_kinematics(self.model, self.data)
+        mujoco.mj_comPos(self.model, self.data)
+        mujoco.mj_jacSite(self.model, self.data, self.jac_pos, self.jac_rot, self.site)
+        displacement = np.asarray(axes[:3]) * 0.065 * dt
+        limited = ""
+        if np.any(displacement):
+            # Orientation is a preference, so a wrist limit cannot pin Cartesian movement.
+            matrix = np.vstack([self.jac_pos[:, self.dofs], 0.06 * self.jac_rot[:, self.dofs]])
+            residual = np.concatenate([displacement, np.zeros(3)])
+            max_step = 1.2 * dt
+            lower = np.maximum(self.lo[:5] - q[:5], -max_step)
+            upper = np.minimum(self.hi[:5] - q[:5], max_step)
+            step = self._bounded_solve(matrix, residual, lower, upper)
+            achieved = self.jac_pos[:, self.dofs] @ step
+            if achieved @ displacement < 0.2 * (displacement @ displacement):
+                limited = "reach"
+            # Reach/joint limits take priority over an impossible orientation hold.
+            if achieved @ displacement < 0.4 * (displacement @ displacement):
+                relaxed = self._bounded_solve(matrix[:3], displacement, lower, upper)
+                if (self.jac_pos[:, self.dofs] @ relaxed) @ displacement > achieved @ displacement:
+                    step = relaxed
+                    limited = "orientation"
+            q[:5] += step
+        # Jog tilt directly, rather than asking IK to keep a fixed tip at an impossible angle.
+        requested = q[3:5] + np.array(axes[3:5]) * np.array([0.8, np.deg2rad(65)]) * dt
+        q[3:5] = np.clip(requested, self.lo[3:5], self.hi[3:5])
+        if np.any(np.abs(q[3:5] - requested) > 1e-7):
+            limited = "joint"
+        target = np.rad2deg(q)
+        target[5] = np.clip(gripper_target + axes[5] * 100 * dt, 0, 100)
+        return target, limited
+
+
+class DemoSession:
+    """Own all MuJoCo/GL objects on one thread, including their cleanup."""
+
+    def __init__(self):
+        """Create one private world for a visitor."""
+        self.env = SO101Env(
+            **{
+                **DEFAULTS,
+                "observation_height": 240,
+                "observation_width": 320,
+                "episode_length": 30 * 600,
+            }
+        )
+        self.seed = 7
+        self.reset(self.seed)
+        # Only this web demo swaps visual buffers. EnvHub's env.py and collision shapes stay untouched.
+        self.world.renderer.close()
+        simplify_visual_meshes(self.model)
+        self.world.renderer = mujoco.Renderer(self.model, 240, 320)
+        self.world.renderer.scene.flags[mujoco.mjtRndFlag.mjRND_SHADOW] = False
+        self.world.renderer.scene.flags[mujoco.mjtRndFlag.mjRND_REFLECTION] = False
+
+    def reset(self, seed):
+        """Reset the world and controller to a reproducible scene."""
+        self.seed = int(seed) % 1_000_000
+        self.env.reset(seed=self.seed)
+        self.world = self.env._ensure_world()
+        self.model, self.data = self.world.model, self.world.data
+        # CPU rendering: keep the physics and assets, skip expensive display-only effects.
+        self.world.renderer.scene.flags[mujoco.mjtRndFlag.mjRND_SHADOW] = False
+        self.world.renderer.scene.flags[mujoco.mjtRndFlag.mjRND_REFLECTION] = False
+        self.target = self.world.joint_state().astype(float)
+        self.controller = KeyboardController(self.model, JOINTS)
+        self.site = self.model.site("gripperframe").id
+        self.limits = np.rad2deg(np.stack([self.controller.lo, self.controller.hi]))
+        self.limits[:, 5] = [0, 100]
+        self.motion_limit = ""
+        self.steps = 0
+        self.ended = False
+        self.last_time = time.monotonic()
+        self.last_action = self.target.copy()
+
+    def move_tip(self, axes, dt):
+        """Rebase each keyboard jog on measured joints, including after blocked motion."""
+        measured = self.world.joint_state().astype(float)
+        self.target, self.motion_limit = self.controller.jog(measured, self.target[5], axes, dt)
+        self.last_action = measured
+
+    def update(self, message):
+        """Apply one command, advance physics and return the two camera views."""
+        command = message.get("command", "step")
+        if command == "reset":
+            self.reset(message.get("seed", self.seed))
+        elif command == "home":
+            self.target = np.array(HOME, dtype=float)
+        elif command == "joints":
+            target = np.asarray(message.get("target"), dtype=float)
+            if target.shape != (6,) or not np.isfinite(target).all():
+                raise ValueError("Expected six finite joint targets")
+            self.target = np.clip(target, *self.limits)
+        elif command == "gripper":
+            self.target[5] = 90 if self.target[5] < 50 else 0
+        elif command != "step":
+            raise ValueError("Unknown command")
+        dt = min(max(time.monotonic() - self.last_time, 1 / 30), 0.1)
+        self.last_time = time.monotonic()
+        axes = np.asarray(message.get("axes", [0] * 6), dtype=float)
+        if axes.shape != (6,) or not np.isfinite(axes).all():
+            raise ValueError("Expected six finite control axes")
+        self.motion_limit = ""
+        before_tip = self.data.site_xpos[self.site].copy()
+        if not self.ended:
+            if np.any(axes):
+                self.move_tip(np.clip(axes, -1, 1), dt * (0.3 if message.get("precision") else 1))
+            # Advance the original 30 Hz physics, rendering only once per browser update.
+            ticks = max(1, min(3, round(dt * 30)))
+            delta = np.clip(self.target - self.last_action, [-5] * 5 + [-12], [5] * 5 + [12])
+            self.last_action += delta
+            self.data.ctrl[self.world.actuators] = self.world.to_ctrl(self.last_action)
+            mujoco.mj_step(self.model, self.data, nstep=self.world.substeps * ticks)
+            self.steps += ticks
+            displacement = axes[:3] * 0.065 * dt * (0.3 if message.get("precision") else 1)
+            actual_motion = self.data.site_xpos[self.site] - before_tip
+            if np.any(displacement) and actual_motion @ displacement < 0.1 * (displacement @ displacement):
+                self.motion_limit = self.motion_limit or "contact"
+        count = self.world.cubes_in_box()
+        self.ended = count == 4 or self.steps >= self.env._max_episode_steps
+        images = {}
+        for name, camera in self.env.cameras.items():
+            buffer = io.BytesIO()
+            Image.fromarray(self.world.render(camera)).save(buffer, format="JPEG", quality=80)
+            images[name] = base64.b64encode(buffer.getvalue()).decode("ascii")
+        return {
+            "images": images,
+            "joints": self.world.joint_state().round(1).tolist(),
+            "target": self.target.round(1).tolist(),
+            "limits": self.limits.round(1).tolist(),
+            "tip": self.data.site_xpos[self.site].round(3).tolist(),
+            "cubes": count,
+            "seed": self.seed,
+            "sim_time": round(self.steps / 30, 1),
+            "success": count == 4,
+            "ended": self.ended,
+            "motion_limit": self.motion_limit,
+        }
+
+    def close(self):
+        """Release the renderer on its owning thread."""
+        self.env.close()
+
+
+@app.get("/")
+def index():
+    """Serve the playground page."""
+    return FileResponse(ROOT / "demo" / "index.html")
+
+
+@app.get("/health")
+def health():
+    """Report readiness and the number of allocated sessions."""
+    return {
+        "status": "ok",
+        "active_sessions": active_sessions,
+        "max_sessions": MAX_SESSIONS,
+    }
+
+
+@app.websocket("/ws")
+async def session(websocket: WebSocket):
+    """Run an isolated world for one browser and release it on disconnect."""
+    global active_sessions
+    await websocket.accept()
+    if active_sessions >= MAX_SESSIONS:
+        await websocket.send_json({"error": "The demo is full. Please try again in a moment."})
+        await websocket.close(code=1013)
+        return
+    active_sessions += 1
+    executor = ThreadPoolExecutor(max_workers=1)
+    loop = asyncio.get_running_loop()
+    world = None
+    receiver = None
+    controls = {"axes": [0] * 6, "precision": False, "visible": True}
+    commands = deque(maxlen=16)
+    last_input = time.monotonic()
+
+    async def receive_controls():
+        nonlocal last_input
+        while True:
+            message = await asyncio.wait_for(websocket.receive_json(), timeout=60)
+            if not isinstance(message, dict):
+                raise TypeError("Expected an object")
+            controls.update({key: message[key] for key in controls if key in message})
+            last_input = time.monotonic()
+            if message.get("command", "step") != "step":
+                commands.append(message)
+
+    try:
+        world = await loop.run_in_executor(executor, DemoSession)
+        await websocket.send_json(await loop.run_in_executor(executor, world.update, {}))
+        receiver = asyncio.create_task(receive_controls())
+        while not receiver.done():
+            if not controls["visible"]:
+                await asyncio.sleep(0.1)
+                continue
+            message = {**(commands.popleft() if commands else {}), **controls}
+            # Stop movement promptly if key updates stop arriving.
+            if time.monotonic() - last_input > 0.5:
+                message["axes"] = [0] * 6
+            started = time.perf_counter()
+            frame = await loop.run_in_executor(executor, world.update, message)
+            frame["server_ms"] = round((time.perf_counter() - started) * 1000, 1)
+            await websocket.send_json(frame)
+            await asyncio.sleep(max(0, 1 / 20 - (time.perf_counter() - started)))
+        await receiver
+    except (TimeoutError, WebSocketDisconnect):
+        pass
+    except (TypeError, ValueError) as exc:
+        await websocket.send_json({"error": str(exc)})
+        await websocket.close(code=1008)
+    except Exception:
+        logger.exception("Demo session failed")
+        try:
+            await websocket.send_json({"error": "The simulator could not start. Try reconnecting."})
+            await websocket.close(code=1011)
+        except RuntimeError:
+            pass
+    finally:
+        if receiver is not None:
+            receiver.cancel()
+            await asyncio.gather(receiver, return_exceptions=True)
+        try:
+            if world is not None:
+                await loop.run_in_executor(executor, world.close)
+        finally:
+            executor.shutdown(wait=False)
+            active_sessions -= 1
+
+
+if __name__ == "__main__":
+    uvicorn.run(
+        app,
+        host=os.environ.get("HOST", "0.0.0.0"),
+        port=int(os.environ.get("PORT", "7860")),
+        ws_max_size=16384,
+    )
