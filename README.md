@@ -24,7 +24,7 @@ Click **Start simulation**, then click the main camera view to focus keyboard co
 | W / S                    | Move the gripper forward / back across the table |
 | A / D                    | Move left / right across the table               |
 | Q / E                    | Move up / down                                   |
-| Up / Down arrows         | Tilt the wrist                                   |
+| Up / Down arrows         | Tilt the gripper upward / downward               |
 | Left / Right arrows      | Roll the wrist                                   |
 | Space                    | Open / close the gripper                         |
 | Hold Shift, or Slow mode | Precision movement                               |

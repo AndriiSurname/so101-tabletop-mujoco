@@ -28,8 +28,8 @@ const keymap = {
   KeyD: [1, -1],
   KeyQ: [2, 1],
   KeyE: [2, -1],
-  ArrowUp: [3, 1],
-  ArrowDown: [3, -1],
+  ArrowUp: [3, -1],
+  ArrowDown: [3, 1],
   ArrowLeft: [4, 1],
   ArrowRight: [4, -1],
 };
