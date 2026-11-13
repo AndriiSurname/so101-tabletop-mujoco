@@ -6,11 +6,12 @@
   font-display: swap;
 }
 :root {
-  --ink: #243532;
-  --muted: #74807a;
-  --paper: #f8f7f3;
-  --line: #e1e5de;
-  --mint: #d8ebe2;
+  color-scheme: light dark;
+  --ink: light-dark(#243532, #e1e9e5);
+  --muted: light-dark(#74807a, #a4b2aa);
+  --paper: light-dark(#f8f7f3, #151b18);
+  --line: light-dark(#e1e5de, #35433b);
+  --mint: light-dark(#d8ebe2, #293e33);
   --accent: #22674e;
   --mono: "Source Sans 3", system-ui, sans-serif;
 }
@@ -40,7 +41,7 @@ input {
 button {
   cursor: pointer;
   border: 1px solid var(--line);
-  background: #fff;
+  background: light-dark(#fff, #1e2822);
   color: var(--ink);
   border-radius: 7px;
   padding: 8px 11px;
@@ -49,7 +50,7 @@ button {
     transform 0.12s;
 }
 button:hover:not(:disabled) {
-  background: #e9f2ec;
+  background: light-dark(#e9f2ec, #2c4034);
   border-color: #9abbaa;
 }
 button:active:not(:disabled) {
@@ -82,7 +83,7 @@ a:focus-visible {
 }
 .brand > span:last-child {
   font-size: 15px;
-  color: #64766b;
+  color: light-dark(#64766b, #a4b2aa);
 }
 .brand-mark {
   font-size: 27px;
@@ -90,7 +91,7 @@ a:focus-visible {
 .divider {
   height: 18px;
   width: 1px;
-  background: #cfd7cd;
+  background: light-dark(#cfd7cd, #35433b);
   margin: 0 5px;
 }
 .source-link {
@@ -174,7 +175,7 @@ h1 span {
   border: 1px solid var(--line);
   border-radius: 12px;
   overflow: hidden;
-  background: white;
+  background: light-dark(white, #1e2822);
 }
 .panel-heading {
   height: 45px;
@@ -193,7 +194,7 @@ h1 span {
   font-family: var(--mono);
   font-size: 9px;
   letter-spacing: 0.7px;
-  color: #849087;
+  color: light-dark(#849087, #a4b2aa);
 }
 .live-dot {
   width: 6px;
@@ -278,9 +279,9 @@ h1 span {
 }
 .start-overlay > div {
   padding: 27px;
-  background: #fffffff0;
+  background: light-dark(#fffffff0, #1e2822f0);
   box-shadow: 0 12px 60px #32443310;
-  border: 1px solid #fff;
+  border: 1px solid light-dark(#fff, #1e2822);
   border-radius: 14px;
   max-width: 310px;
 }
@@ -299,7 +300,7 @@ h1 span {
 }
 .start-overlay p {
   font-size: 12px;
-  color: #778375;
+  color: light-dark(#778375, #a4b2aa);
   margin-bottom: 23px;
 }
 .primary {
@@ -344,7 +345,7 @@ h1 span {
 }
 .seed-control label {
   font-size: 10px;
-  color: #7a877c;
+  color: light-dark(#7a877c, #a4b2aa);
   margin-right: 2px;
 }
 #seed {
@@ -354,7 +355,7 @@ h1 span {
   padding: 6px 5px;
   font-family: var(--mono);
   font-size: 10px;
-  background: #fafbf8;
+  background: light-dark(#fafbf8, #232e27);
   appearance: textfield;
 }
 #seed::-webkit-inner-spin-button {
@@ -376,7 +377,7 @@ h1 span {
 }
 .section-title > span {
   font-size: 9px;
-  color: #8a948d;
+  color: light-dark(#8a948d, #a4b2aa);
 }
 .joint-sliders {
   display: grid;
@@ -388,12 +389,12 @@ h1 span {
   display: flex;
   justify-content: space-between;
   font-size: 9px;
-  color: #7a837d;
+  color: light-dark(#7a837d, #a4b2aa);
   gap: 8px;
 }
 .joint output {
   font-family: var(--mono);
-  color: #456a54;
+  color: light-dark(#456a54, #a8c8b2);
   white-space: nowrap;
 }
 .joint input {
@@ -410,7 +411,7 @@ h1 span {
   gap: 17px;
 }
 .mission {
-  background: #eaf1e9;
+  background: light-dark(#eaf1e9, #263a2e);
   padding: 18px 19px;
   border-color: #dbe5d8;
 }
@@ -428,7 +429,7 @@ h1 span {
   white-space: nowrap;
 }
 #cube-count > span {
-  color: #97ad98;
+  color: light-dark(#97ad98, #a4b2aa);
   font-size: 23px;
   letter-spacing: -1px;
   margin-left: 4px;
@@ -439,7 +440,7 @@ h1 span {
 }
 .mission-main p {
   font-size: 10px;
-  color: #7b8e7c;
+  color: light-dark(#7b8e7c, #a4b2aa);
   line-height: 1.5;
   margin: 4px 0 0;
   max-width: 180px;
@@ -502,7 +503,7 @@ h1 span {
 }
 .control-intro {
   font-size: 9px;
-  color: #8b958b;
+  color: light-dark(#8b958b, #a4b2aa);
   margin: 9px 0 16px;
 }
 .movement-layout {
@@ -524,14 +525,14 @@ h1 span {
   width: 57px;
   min-height: 47px;
   padding: 7px 5px;
-  background: #f9faf7;
-  border-color: #e6e9e1;
+  background: light-dark(#f9faf7, #232e27);
+  border-color: light-dark(#e6e9e1, #35433b);
 }
 .keypad button > span,
 .vertical button > span {
   display: block;
   font-size: 8px;
-  color: #8d978c;
+  color: light-dark(#8d978c, #a4b2aa);
   margin-top: 4px;
 }
 kbd {
@@ -561,12 +562,12 @@ kbd {
 }
 .wrist-controls span {
   font-size: 9px;
-  color: #7c887c;
+  color: light-dark(#7c887c, #a4b2aa);
   margin-right: 4px;
 }
 .wrist-controls button {
   padding: 4px 9px;
-  background: #fafbf8;
+  background: light-dark(#fafbf8, #232e27);
 }
 .wrist-controls kbd {
   font-size: 10px;
@@ -582,8 +583,8 @@ button.pressed {
   align-items: center;
   gap: 9px;
   margin-top: 17px;
-  background: #f0f5ee;
-  border-color: #dce7d8;
+  background: light-dark(#f0f5ee, #263a2e);
+  border-color: light-dark(#dce7d8, #3b5142);
   padding: 10px;
   font-size: 10px;
 }
@@ -593,8 +594,8 @@ button.pressed {
 }
 .gripper kbd {
   font-size: 8px;
-  color: #869380;
-  border: 1px solid #d3dfce;
+  color: light-dark(#869380, #b1c4b4);
+  border: 1px solid light-dark(#d3dfce, #4b6251);
   border-bottom-width: 2px;
   padding: 3px 4px;
   border-radius: 3px;
@@ -619,12 +620,12 @@ button.pressed {
 .status {
   text-align: center;
   font-size: 10px;
-  color: #81907f;
+  color: light-dark(#81907f, #a4b2aa);
   margin: 18px 0 0;
   min-height: 16px;
 }
 .status.error {
-  color: #a24b39;
+  color: light-dark(#a24b39, #f29b88);
 }
 .about {
   display: grid;
@@ -644,13 +645,13 @@ button.pressed {
 }
 .about > div > p:not(.eyebrow) {
   font-size: 12px;
-  color: #7b887c;
+  color: light-dark(#7b887c, #a4b2aa);
   line-height: 1.85;
   margin: 0 0 12px;
 }
 .about a {
   font-size: 11px;
-  color: #477256;
+  color: light-dark(#477256, #acd1b7);
   display: inline-block;
 }
 .about a > span {
@@ -659,18 +660,18 @@ button.pressed {
 details {
   margin-top: 18px;
   font-size: 11px;
-  color: #6b7e6d;
+  color: light-dark(#6b7e6d, #a4b2aa);
 }
 summary {
   cursor: pointer;
 }
 pre {
   font: 10px/1.8 var(--mono);
-  background: #eef2e9;
+  background: light-dark(#eef2e9, #232e27);
   padding: 15px;
   white-space: pre-wrap;
   border-radius: 6px;
-  color: #46654c;
+  color: light-dark(#46654c, #bbd4c0);
 }
 details p {
   font-size: 10px;
@@ -870,4 +871,12 @@ footer button[hidden] {
 }
 .about {
   padding-top: 28px;
+}
+
+#disconnect {
+  width: 100%;
+  margin-top: 12px;
+}
+#disconnect[hidden] {
+  display: none;
 }

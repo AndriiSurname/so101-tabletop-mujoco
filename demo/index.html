@@ -3,7 +3,22 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f8f7f3" />
+    <meta
+      name="theme-color"
+      content="#f8f7f3"
+      media="(prefers-color-scheme: light)"
+    />
+    <meta
+      name="theme-color"
+      content="#151b18"
+      media="(prefers-color-scheme: dark)"
+    />
+    <script>
+      const theme = new URLSearchParams(location.search).get("__theme");
+      if (theme === "light" || theme === "dark") {
+        document.documentElement.style.colorScheme = theme;
+      }
+    </script>
     <title>SO-101 table top MuJoCo · LeRobot</title>
     <link rel="stylesheet" href="/demo/style.css" />
     <script src="/demo/app.js" defer></script>
@@ -177,6 +192,7 @@
                 ><strong id="gripper-label">Open / close gripper</strong
                 ><kbd>SPACE</kbd>
               </button>
+              <button id="disconnect" hidden>End session</button>
             </section>
           </aside>
         </div>
@@ -193,13 +209,16 @@
               >EnvHub documentation <span>↗</span></a
             >
 
+            <p>
+              Requires a LeRobot source checkout with Space EnvHub support and
+              Docker with the NVIDIA Container Toolkit.
+            </p>
             <pre><code>lerobot-env-server \
   --envhub=spaces/lerobot/so101-tabletop-mujoco \
   --trust_remote_code=true --docker=true</code></pre>
           </div>
         </section>
       </main>
-      <footer><button id="disconnect" hidden>End session</button></footer>
     </div>
   </body>
 </html>
