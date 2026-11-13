@@ -64,10 +64,8 @@
                   <h2>Interactive demo</h2>
                   <p>Control the arm with your keyboard or the buttons.</p>
                   <button class="primary" id="start">
-                    Start simulation <span>→</span></button
-                  ><small
-                    >Runs on CPU · first frame may take a few seconds</small
-                  >
+                    Start simulation <span>→</span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -207,19 +205,13 @@
             </section>
           </aside>
         </div>
-        <p id="status" class="status" role="status" aria-live="polite">
-          Each session runs an independent simulation on CPU.
-        </p>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
         <section class="about">
           <div>
             <h2>How to run it?</h2>
           </div>
           <div>
-            <p>
-              Run the environment locally with LeRobot. The web demo uses
-              lower-resolution cameras and simplified visual meshes for CPU
-              rendering.
-            </p>
+            <p>Run the environment locally with LeRobot.</p>
             <a
               href="https://huggingface.co/docs/lerobot/main/en/envhub"
               target="_blank"
@@ -240,16 +232,7 @@
           </div>
         </section>
       </main>
-      <footer>
-        <span
-          >SO-101 tabletop <span class="footer-dot">·</span> LeRobot
-          EnvHub</span
-        >
-        <div>
-          <span id="runtime">CPU · software-rendered</span
-          ><button id="disconnect" hidden>End session</button>
-        </div>
-      </footer>
+      <footer><button id="disconnect" hidden>End session</button></footer>
     </div>
   </body>
 </html>
