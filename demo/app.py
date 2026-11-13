@@ -36,7 +36,7 @@ from env import (
 logger = logging.getLogger(__name__)
 
 ROOT = Path(__file__).absolute().parent
-MAX_SESSIONS = int(os.environ.get("DEMO_MAX_SESSIONS", "4"))
+MAX_SESSIONS = int(os.environ.get("DEMO_MAX_SESSIONS", "10"))
 active_sessions = 0
 app = FastAPI(title="SO-101 tabletop", docs_url=None, redoc_url=None)
 app.mount("/demo", StaticFiles(directory=ROOT / "web"), name="demo")
