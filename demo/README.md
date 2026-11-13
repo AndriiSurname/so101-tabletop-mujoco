@@ -42,12 +42,10 @@ Hold a key or button to move. The controller solves XYZ, tilt and roll together,
 
 - `app.py`: headless physics session, IK, scene export and pose stream.
 - `web/`: interface, Three.js renderer and browser assets.
-- `assets/visual_meshes.npz`: simplified display meshes, used only by the browser scene export. Collision geometry is unchanged. The cache records its MuJoCo version; other versions fall back to the original display meshes.
 - `requirements.txt`: demo dependencies, independent of the root environment requirements.
 - `tests/`: controller, motor tracking and pose-stream checks.
-- `tools/build_visual_meshes.py`: regenerate display meshes with `trimesh==5.2.1` and `fast-simplification==0.2.0` in a development environment.
 
-Physics and controls run at 30 Hz; the browser draws and interpolates poses independently. Hidden tabs pause the session. Browser views are visualizations, not the RGB camera observations used for policy evaluation.
+The browser uses the original full-resolution robot meshes and normals. Physics and controls run at 30 Hz; the browser draws and interpolates poses independently. Hidden tabs pause the session. Browser views are visualizations, not the RGB camera observations used for policy evaluation.
 
 ## Checks
 

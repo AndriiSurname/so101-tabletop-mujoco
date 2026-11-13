@@ -44,7 +44,10 @@ export async function createViewer() {
       new THREE.Float32BufferAttribute(data.vertices, 3),
     );
     geometry.setIndex(data.faces);
-    geometry.computeVertexNormals();
+    geometry.setAttribute(
+      "normal",
+      new THREE.Float32BufferAttribute(data.normals, 3),
+    );
     meshes.set(id, geometry);
   }
   const wood = new THREE.TextureLoader().load("/demo/wood.png");

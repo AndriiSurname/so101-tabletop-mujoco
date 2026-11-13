@@ -1,4 +1,4 @@
-import { createViewer } from "./viewer.js?v=webgl-1";
+import { createViewer } from "./viewer.js?v=full-mesh-1";
 let viewer = null;
 let lastMotionLimit = false;
 const $ = (id) => document.getElementById(id);

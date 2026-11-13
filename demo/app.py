@@ -52,8 +52,6 @@ def scene_description():
         for name in ("plane", "sphere", "capsule", "ellipsoid", "cylinder", "box", "mesh")
     }
     geoms, meshes = [], {}
-    with np.load(ROOT / "assets" / "visual_meshes.npz", allow_pickle=False) as asset:
-        simplified = dict(asset) if str(asset.get("mujoco_version", "")) == mujoco.__version__ else {}
     for geom in range(model.ngeom):
         if model.geom_group[geom] > 2:
             continue
@@ -79,12 +77,19 @@ def scene_description():
             if str(mesh) not in meshes:
                 start, count = model.mesh_vertadr[mesh], model.mesh_vertnum[mesh]
                 face, nface = model.mesh_faceadr[mesh], model.mesh_facenum[mesh]
-                name = model.mesh(mesh).name
-                vertices = simplified.get(f"{name}:vertices", model.mesh_vert[start : start + count])
-                faces = simplified.get(f"{name}:faces", model.mesh_face[face : face + nface])
+                normal, nnormal = model.mesh_normaladr[mesh], model.mesh_normalnum[mesh]
                 meshes[str(mesh)] = {
-                    "vertices": vertices.astype(float).round(7).ravel().tolist(),
-                    "faces": faces.ravel().tolist(),
+                    "vertices": model.mesh_vert[start : start + count]
+                    .astype(float)
+                    .round(7)
+                    .ravel()
+                    .tolist(),
+                    "faces": model.mesh_face[face : face + nface].ravel().tolist(),
+                    "normals": model.mesh_normal[normal : normal + nnormal]
+                    .astype(float)
+                    .round(7)
+                    .ravel()
+                    .tolist(),
                 }
         geoms.append(item)
     return {"bodies": model.nbody, "geoms": geoms, "meshes": meshes}
