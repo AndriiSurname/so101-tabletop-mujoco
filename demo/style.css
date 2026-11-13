@@ -5,15 +5,39 @@
   font-weight: 200 900;
   font-display: swap;
 }
+/* Palette from lerobot/visualize_dataset (src/app/globals.css). */
 :root {
   color-scheme: light dark;
-  --ink: light-dark(#243532, #e1e9e5);
-  --muted: light-dark(#74807a, #a4b2aa);
-  --paper: light-dark(#f8f7f3, #151b18);
-  --line: light-dark(#e1e5de, #35433b);
-  --mint: light-dark(#d8ebe2, #293e33);
-  --accent: #22674e;
+  --bg: light-dark(#ffffff, #0b0f19);
+  --surface-0: light-dark(#ffffff, #0b0f19);
+  --surface-1: light-dark(#f9fafb, #101623);
+  --surface-2: light-dark(#f3f4f6, #141c2e);
+  --fg: light-dark(#111827, #e5e7eb);
+  --fg-soft: light-dark(#374151, #d1d5db);
+  --fg-muted: light-dark(#6b7280, #9ca3af);
+  --fg-faint: light-dark(#9ca3af, #6b7280);
+  --line: light-dark(#e5e7eb, #1f2937);
+  --line-subtle: light-dark(#f3f4f6, #141c2e);
+  --line-strong: light-dark(#d1d5db, #374151);
+  --fill: light-dark(rgba(17, 24, 39, 0.04), rgba(255, 255, 255, 0.05));
+  --fill-strong: light-dark(rgba(17, 24, 39, 0.08), rgba(255, 255, 255, 0.1));
+  --accent: #ff9d00;
+  --accent-soft: rgba(255, 157, 0, 0.16);
+  --accent-ring: rgba(255, 157, 0, 0.5);
+  --accent-fg: light-dark(#a86200, #ffb13d);
+  --critical-fg: light-dark(#b91c1c, #f87171);
+  --scrollbar: light-dark(rgba(17, 24, 39, 0.14), rgba(255, 255, 255, 0.06));
+  --scrollbar-hover: light-dark(
+    rgba(17, 24, 39, 0.24),
+    rgba(255, 255, 255, 0.12)
+  );
+  --ink: var(--fg);
+  --muted: var(--fg-muted);
+  --paper: var(--bg);
+  --mint: var(--accent-soft);
+  --green: var(--accent);
   --mono: "Source Sans 3", system-ui, sans-serif;
+  --radius: 6px;
 }
 * {
   box-sizing: border-box;
@@ -41,7 +65,7 @@ input {
 button {
   cursor: pointer;
   border: 1px solid var(--line);
-  background: light-dark(#fff, #1e2822);
+  background: var(--surface-0);
   color: var(--ink);
   border-radius: 7px;
   padding: 8px 11px;
@@ -50,8 +74,8 @@ button {
     transform 0.12s;
 }
 button:hover:not(:disabled) {
-  background: light-dark(#e9f2ec, #2c4034);
-  border-color: #9abbaa;
+  background: var(--surface-1);
+  border-color: var(--line);
 }
 button:active:not(:disabled) {
   transform: translateY(1px);
@@ -62,7 +86,7 @@ button:disabled {
 }
 button:focus-visible,
 a:focus-visible {
-  outline: 3px solid #7ea98e;
+  outline: 3px solid var(--accent-ring);
   outline-offset: 3px;
 }
 .topbar {
@@ -83,7 +107,7 @@ a:focus-visible {
 }
 .brand > span:last-child {
   font-size: 15px;
-  color: light-dark(#64766b, #a4b2aa);
+  color: var(--fg-muted);
 }
 .brand-mark {
   font-size: 27px;
@@ -91,12 +115,12 @@ a:focus-visible {
 .divider {
   height: 18px;
   width: 1px;
-  background: light-dark(#cfd7cd, #35433b);
+  background: var(--surface-1);
   margin: 0 5px;
 }
 .source-link {
   font-size: 12px;
-  color: #5a6c61;
+  color: var(--fg-muted);
 }
 .source-link span {
   margin-left: 8px;
@@ -112,7 +136,7 @@ a:focus-visible {
   font-family: var(--mono);
   font-size: 10px;
   letter-spacing: 1.8px;
-  color: #6c8778;
+  color: var(--fg-muted);
   font-weight: 500;
   margin: 0 0 12px;
 }
@@ -130,12 +154,12 @@ h1 {
   font-weight: 500;
 }
 h1 span {
-  color: #698674;
+  color: var(--fg-muted);
 }
 .subtitle {
   max-width: 580px;
   line-height: 1.65;
-  color: #6d7972;
+  color: var(--fg-muted);
   font-size: 14px;
   margin-bottom: 0;
 }
@@ -150,7 +174,7 @@ h1 span {
 .runtime-tags span {
   font-family: var(--mono);
   font-size: 9px;
-  border: 1px solid #d8dfd5;
+  border: 1px solid var(--line);
   padding: 7px 9px;
   border-radius: 4px;
   white-space: nowrap;
@@ -159,7 +183,7 @@ h1 span {
   display: inline-block;
   width: 5px;
   height: 5px;
-  background: #659476;
+  background: var(--surface-1);
   border-radius: 50%;
   margin-right: 4px;
 }
@@ -175,7 +199,7 @@ h1 span {
   border: 1px solid var(--line);
   border-radius: 12px;
   overflow: hidden;
-  background: light-dark(white, #1e2822);
+  background: var(--surface-0);
 }
 .panel-heading {
   height: 45px;
@@ -194,27 +218,27 @@ h1 span {
   font-family: var(--mono);
   font-size: 9px;
   letter-spacing: 0.7px;
-  color: light-dark(#849087, #a4b2aa);
+  color: var(--fg-muted);
 }
 .live-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #a3aea5;
+  background: var(--surface-1);
 }
 .live-dot.connected {
-  background: #5e9c70;
-  box-shadow: 0 0 0 3px #e0f1df;
+  background: var(--surface-1);
+  box-shadow: 0 0 0 3px var(--fill-strong);
 }
 .viewport {
   position: relative;
-  background: #c7cac3;
+  background: var(--surface-1);
   aspect-ratio: 4/3;
   outline: none;
   overflow: hidden;
 }
 .viewport:focus {
-  box-shadow: inset 0 0 0 3px #a7cbb8;
+  box-shadow: inset 0 0 0 3px var(--fill-strong);
 }
 .viewport:focus:after {
   pointer-events: none;
@@ -222,7 +246,7 @@ h1 span {
   inset: 0;
   content: "";
   pointer-events: none;
-  border: 3px solid #99c3aa;
+  border: 3px solid var(--line);
 }
 .viewport > img {
   width: 100%;
@@ -238,7 +262,7 @@ h1 span {
   font-size: 9px;
   color: white;
   letter-spacing: 1px;
-  background: #213a2c80;
+  background: #11182780;
   padding: 6px 8px;
   border-radius: 3px;
   pointer-events: none;
@@ -257,7 +281,7 @@ h1 span {
   justify-content: space-between;
   align-items: center;
   color: #fff;
-  background: linear-gradient(transparent, #192b2477);
+  background: linear-gradient(transparent, #11182780);
   font-size: 9px;
   pointer-events: none;
 }
@@ -267,7 +291,7 @@ h1 span {
 .start-overlay {
   position: absolute;
   inset: 0;
-  background: #e9eee6b3;
+  background: color-mix(in srgb, var(--surface-0) 70%, transparent);
   backdrop-filter: blur(3px);
   display: flex;
   align-items: center;
@@ -279,9 +303,9 @@ h1 span {
 }
 .start-overlay > div {
   padding: 27px;
-  background: light-dark(#fffffff0, #1e2822f0);
-  box-shadow: 0 12px 60px #32443310;
-  border: 1px solid light-dark(#fff, #1e2822);
+  background: var(--surface-0);
+  box-shadow: 0 12px 60px var(--fill-strong);
+  border: 1px solid var(--line);
   border-radius: 14px;
   max-width: 310px;
 }
@@ -289,7 +313,7 @@ h1 span {
   display: block;
   margin-bottom: 13px;
   font-size: 28px;
-  color: #5d8b6a;
+  color: var(--fg-muted);
 }
 .start-overlay h2 {
   font-family: "Source Sans 3", sans-serif;
@@ -300,7 +324,7 @@ h1 span {
 }
 .start-overlay p {
   font-size: 12px;
-  color: light-dark(#778375, #a4b2aa);
+  color: var(--fg-muted);
   margin-bottom: 23px;
 }
 .primary {
@@ -314,14 +338,14 @@ h1 span {
   gap: 20px;
 }
 .primary:hover:not(:disabled) {
-  background: #174e3b;
+  background: var(--surface-1);
   color: white;
 }
 .start-overlay small {
   display: block;
   margin-top: 13px;
   font-size: 8px;
-  color: #899388;
+  color: var(--fg-muted);
 }
 .toolbar {
   display: flex;
@@ -345,7 +369,7 @@ h1 span {
 }
 .seed-control label {
   font-size: 10px;
-  color: light-dark(#7a877c, #a4b2aa);
+  color: var(--fg-muted);
   margin-right: 2px;
 }
 #seed {
@@ -355,7 +379,7 @@ h1 span {
   padding: 6px 5px;
   font-family: var(--mono);
   font-size: 10px;
-  background: light-dark(#fafbf8, #232e27);
+  background: var(--surface-1);
   appearance: textfield;
 }
 #seed::-webkit-inner-spin-button {
@@ -377,7 +401,7 @@ h1 span {
 }
 .section-title > span {
   font-size: 9px;
-  color: light-dark(#8a948d, #a4b2aa);
+  color: var(--fg-muted);
 }
 .joint-sliders {
   display: grid;
@@ -389,12 +413,12 @@ h1 span {
   display: flex;
   justify-content: space-between;
   font-size: 9px;
-  color: light-dark(#7a837d, #a4b2aa);
+  color: var(--fg-muted);
   gap: 8px;
 }
 .joint output {
   font-family: var(--mono);
-  color: light-dark(#456a54, #a8c8b2);
+  color: var(--fg-muted);
   white-space: nowrap;
 }
 .joint input {
@@ -402,7 +426,7 @@ h1 span {
   width: 100%;
   height: 3px;
   margin: 12px 0 3px;
-  accent-color: #729e83;
+  accent-color: var(--accent);
   cursor: pointer;
 }
 .sidebar {
@@ -411,9 +435,9 @@ h1 span {
   gap: 17px;
 }
 .mission {
-  background: light-dark(#eaf1e9, #263a2e);
+  background: var(--surface-1);
   padding: 18px 19px;
-  border-color: #dbe5d8;
+  border-color: var(--line);
 }
 .mission-main {
   display: flex;
@@ -429,7 +453,7 @@ h1 span {
   white-space: nowrap;
 }
 #cube-count > span {
-  color: light-dark(#97ad98, #a4b2aa);
+  color: var(--fg-muted);
   font-size: 23px;
   letter-spacing: -1px;
   margin-left: 4px;
@@ -440,7 +464,7 @@ h1 span {
 }
 .mission-main p {
   font-size: 10px;
-  color: light-dark(#7b8e7c, #a4b2aa);
+  color: var(--fg-muted);
   line-height: 1.5;
   margin: 4px 0 0;
   max-width: 180px;
@@ -448,11 +472,11 @@ h1 span {
 .progress-track {
   height: 3px;
   border-radius: 3px;
-  background: #d4e1d1;
+  background: var(--surface-1);
 }
 #progress {
   height: 100%;
-  background: #62916b;
+  background: var(--surface-1);
   width: 0;
   transition: width 0.3s;
 }
@@ -463,7 +487,7 @@ h1 span {
 .wrist-view {
   position: relative;
   aspect-ratio: 16/8.5;
-  background: #454e44;
+  background: var(--surface-1);
   overflow: hidden;
 }
 .wrist-view img {
@@ -481,7 +505,7 @@ h1 span {
   color: white;
   padding: 4px 6px;
   border-radius: 3px;
-  background: #20342c80;
+  background: #11182780;
 }
 .controls {
   padding: 17px 18px;
@@ -492,18 +516,18 @@ h1 span {
   align-items: center;
   gap: 4px;
   font-size: 9px;
-  color: #7a887a;
+  color: var(--fg-muted);
   white-space: nowrap;
 }
 .precision input {
-  accent-color: #548366;
+  accent-color: var(--accent);
   width: 12px;
   height: 12px;
   margin: 0;
 }
 .control-intro {
   font-size: 9px;
-  color: light-dark(#8b958b, #a4b2aa);
+  color: var(--fg-muted);
   margin: 9px 0 16px;
 }
 .movement-layout {
@@ -525,14 +549,14 @@ h1 span {
   width: 57px;
   min-height: 47px;
   padding: 7px 5px;
-  background: light-dark(#f9faf7, #232e27);
-  border-color: light-dark(#e6e9e1, #35433b);
+  background: var(--surface-1);
+  border-color: var(--line);
 }
 .keypad button > span,
 .vertical button > span {
   display: block;
   font-size: 8px;
-  color: light-dark(#8d978c, #a4b2aa);
+  color: var(--fg-muted);
   margin-top: 4px;
 }
 kbd {
@@ -562,20 +586,20 @@ kbd {
 }
 .wrist-controls span {
   font-size: 9px;
-  color: light-dark(#7c887c, #a4b2aa);
+  color: var(--fg-muted);
   margin-right: 4px;
 }
 .wrist-controls button {
   padding: 4px 9px;
-  background: light-dark(#fafbf8, #232e27);
+  background: var(--surface-1);
 }
 .wrist-controls kbd {
   font-size: 10px;
 }
 button.pressed {
-  background: #d5e8d9 !important;
-  border-color: #85ac8f !important;
-  box-shadow: inset 0 1px 3px #53786118;
+  background: var(--surface-1);
+  border-color: var(--line) !important;
+  box-shadow: inset 0 1px 3px var(--fill-strong);
 }
 .gripper {
   width: 100%;
@@ -583,8 +607,8 @@ button.pressed {
   align-items: center;
   gap: 9px;
   margin-top: 17px;
-  background: light-dark(#f0f5ee, #263a2e);
-  border-color: light-dark(#dce7d8, #3b5142);
+  background: var(--surface-1);
+  border-color: var(--line);
   padding: 10px;
   font-size: 10px;
 }
@@ -594,8 +618,8 @@ button.pressed {
 }
 .gripper kbd {
   font-size: 8px;
-  color: light-dark(#869380, #b1c4b4);
-  border: 1px solid light-dark(#d3dfce, #4b6251);
+  color: var(--fg-muted);
+  border: 1px solid var(--line);
   border-bottom-width: 2px;
   padding: 3px 4px;
   border-radius: 3px;
@@ -603,29 +627,29 @@ button.pressed {
 }
 .gripper-icon {
   font-size: 16px;
-  color: #608164;
+  color: var(--fg-muted);
 }
 .tip {
   font-size: 9px;
   line-height: 1.65;
-  color: #8e998d;
+  color: var(--fg-muted);
   margin: 13px 0 0;
   display: flex;
   gap: 8px;
 }
 .tip > span {
   font-size: 16px;
-  color: #9cb29c;
+  color: var(--fg-muted);
 }
 .status {
   text-align: center;
   font-size: 10px;
-  color: light-dark(#81907f, #a4b2aa);
+  color: var(--fg-muted);
   margin: 18px 0 0;
   min-height: 16px;
 }
 .status.error {
-  color: light-dark(#a24b39, #f29b88);
+  color: var(--critical-fg);
 }
 .about {
   display: grid;
@@ -645,13 +669,13 @@ button.pressed {
 }
 .about > div > p:not(.eyebrow) {
   font-size: 12px;
-  color: light-dark(#7b887c, #a4b2aa);
+  color: var(--fg-muted);
   line-height: 1.85;
   margin: 0 0 12px;
 }
 .about a {
   font-size: 11px;
-  color: light-dark(#477256, #acd1b7);
+  color: var(--fg-muted);
   display: inline-block;
 }
 .about a > span {
@@ -660,18 +684,18 @@ button.pressed {
 details {
   margin-top: 18px;
   font-size: 11px;
-  color: light-dark(#6b7e6d, #a4b2aa);
+  color: var(--fg-muted);
 }
 summary {
   cursor: pointer;
 }
 pre {
   font: 10px/1.8 var(--mono);
-  background: light-dark(#eef2e9, #232e27);
+  background: var(--surface-1);
   padding: 15px;
   white-space: pre-wrap;
   border-radius: 6px;
-  color: light-dark(#46654c, #bbd4c0);
+  color: var(--fg-soft);
 }
 details p {
   font-size: 10px;
@@ -684,7 +708,7 @@ footer {
   padding: 22px 0 28px;
   border-top: 1px solid var(--line);
   font-size: 9px;
-  color: #8b968a;
+  color: var(--fg-muted);
 }
 footer > div {
   display: flex;
@@ -879,4 +903,93 @@ footer button[hidden] {
 }
 #disconnect[hidden] {
   display: none;
+}
+
+/* Controls use the visualizer's neutral fills and orange accent. */
+button {
+  background: var(--fill);
+  color: var(--fg-soft);
+  border-color: var(--line);
+}
+button:hover:not(:disabled) {
+  background: var(--fill-strong);
+  color: var(--fg);
+  border-color: var(--line-strong);
+}
+.primary {
+  background: var(--accent);
+  color: #111827;
+  border-color: var(--accent);
+}
+.primary:hover:not(:disabled) {
+  background: var(--accent);
+  color: #111827;
+  filter: brightness(1.06);
+}
+a:hover {
+  color: var(--accent-fg);
+}
+pre {
+  background: var(--surface-1);
+  color: var(--fg-soft);
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--scrollbar);
+  border-radius: 10px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-hover);
+  background-clip: padding-box;
+}
+
+.simulation,
+.wrist-panel,
+.controls,
+.mission {
+  background: var(--surface-1);
+  border-radius: var(--radius);
+}
+.keypad button,
+.vertical button,
+.wrist-controls button,
+.gripper {
+  background: var(--fill);
+  border-color: var(--line);
+}
+button.pressed {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent) !important;
+  color: var(--accent-fg);
+}
+.joint-slider input {
+  accent-color: var(--accent);
+}
+.mission {
+  padding: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.mission strong {
+  font-size: 13px;
+  font-weight: 500;
+}
+#cube-count {
+  color: var(--fg);
+  font-size: 30px;
+  white-space: nowrap;
+}
+#cube-count span {
+  color: var(--fg-muted);
+  font-size: 20px;
 }

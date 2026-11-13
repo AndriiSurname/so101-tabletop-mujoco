@@ -94,6 +94,7 @@ function render(frame) {
     return;
   }
   latest = frame;
+  $("cube-count").innerHTML = `${frame.cubes}<span>/ 4</span>`;
   for (const name of ["front", "wrist"])
     $(name).src = `data:image/jpeg;base64,${frame.images[name]}`;
   sliders.forEach((slider, i) => {
