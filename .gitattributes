@@ -52,3 +52,5 @@ robotstudio_so101/assets/wrist_roll_pitch_so101_v2.stl filter=lfs diff=lfs merge
 media/cameras.png filter=lfs diff=lfs merge=lfs -text
 textures/wood.png filter=lfs diff=lfs merge=lfs -text
 demo/source-sans-3.woff2 filter=lfs diff=lfs merge=lfs -text
+demo/web/source-sans-3.woff2 filter=lfs diff=lfs merge=lfs -text
+demo/web/wood.png filter=lfs diff=lfs merge=lfs -text

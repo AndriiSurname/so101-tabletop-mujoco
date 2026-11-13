@@ -1,12 +1,12 @@
+import { createViewer } from "./viewer.js?v=webgl-1";
+let viewer = null;
 let lastMotionLimit = false;
 const $ = (id) => document.getElementById(id);
 let socket = null,
   timer = null,
   connected = false,
   pending = null,
-  latest = null,
-  lastFrame = 0,
-  fps = 0;
+  latest = null;
 const pressed = new Set(),
   pointerAxes = new Map();
 const names = [
@@ -95,8 +95,7 @@ function render(frame) {
   }
   latest = frame;
   $("cube-count").innerHTML = `${frame.cubes}<span>/ 4</span>`;
-  for (const name of ["front", "wrist"])
-    $(name).src = `data:image/jpeg;base64,${frame.images[name]}`;
+  viewer.update(frame);
   sliders.forEach((slider, i) => {
     slider.min = frame.limits[0][i];
     slider.max = frame.limits[1][i];
@@ -108,13 +107,6 @@ function render(frame) {
   $("gripper-label").textContent =
     frame.target[5] > 50 ? "Close gripper" : "Open gripper";
   if (document.activeElement !== $("seed")) $("seed").value = frame.seed;
-  if (lastFrame) {
-    const elapsed = performance.now() - lastFrame;
-    const sample = Math.min(20, 1000 / Math.max(50, elapsed));
-    fps = fps ? fps * 0.85 + sample * 0.15 : sample;
-    $("frame-rate").textContent = `${fps.toFixed(0)} FPS`;
-  }
-  lastFrame = performance.now();
   if (frame.motion_limit) {
     setStatus(
       frame.motion_limit === "joint"
@@ -134,7 +126,7 @@ function render(frame) {
       "This session reached its time limit. Reset the scene to continue.",
     );
 }
-function connect() {
+async function connect() {
   if (
     socket &&
     [WebSocket.CONNECTING, WebSocket.OPEN].includes(socket.readyState)
@@ -143,7 +135,16 @@ function connect() {
   $("start").disabled = true;
   $("start").textContent = "Starting simulation…";
   $("connection").textContent = "STARTING SIMULATION";
-  setStatus("Starting the simulation and CPU renderer…");
+  setStatus("Starting simulation…");
+  try {
+    viewer ||= await createViewer();
+  } catch (error) {
+    setStatus(`Could not start browser rendering: ${error.message}`, true);
+    $("connection").textContent = "READY";
+    $("start").disabled = false;
+    $("start").textContent = "Start simulation";
+    return;
+  }
   const protocol = location.protocol === "https:" ? "wss:" : "ws:";
   socket = new WebSocket(`${protocol}//${location.host}/ws`);
   socket.onmessage = (event) => {
@@ -160,8 +161,7 @@ function connect() {
       $("disconnect").hidden = false;
       setEnabled(true);
       $("viewport").focus();
-      lastFrame = 0;
-      fps = 0;
+
       timer = setInterval(sendNext, 50);
       setStatus("");
     }
@@ -182,6 +182,7 @@ function connect() {
     $("start").disabled = false;
     $("start").innerHTML = "Start simulation <span>→</span>";
     $("live-dot").classList.remove("connected");
+    viewer?.pause();
     $("connection").textContent = "SESSION ENDED";
     $("disconnect").hidden = true;
     $("frame-rate").textContent = "— FPS";

@@ -1,29 +1,37 @@
 """CPU-only keyboard demo for the bundled SO-101 EnvHub, with one world per visitor."""
 
 import asyncio
-import base64
-import io
 import logging
 import os
 import time
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
 from pathlib import Path
 
-# Set the renderer before importing MuJoCo. The EnvHub entry point itself stays runtime-neutral.
-os.environ.setdefault("MUJOCO_GL", "osmesa")
-os.environ.setdefault("PYOPENGL_PLATFORM", os.environ["MUJOCO_GL"])
-os.environ.setdefault("LP_NUM_THREADS", "2")
+# The demo never renders on the server. EnvHub camera observations remain runtime-neutral.
+os.environ.setdefault("MUJOCO_GL", "disable")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 import mujoco
 import numpy as np
 import uvicorn
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from PIL import Image
 
-from env import DEFAULTS, HOME, JOINTS, SO101Env
+from env import (
+    BOX_BODY,
+    CUBE_BODIES,
+    DEFAULTS,
+    HERE,
+    HOME,
+    JOINTS,
+    SCENE_FILE,
+    _World,
+    build_model,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -31,36 +39,60 @@ ROOT = Path(__file__).absolute().parent
 MAX_SESSIONS = int(os.environ.get("DEMO_MAX_SESSIONS", "2"))
 active_sessions = 0
 app = FastAPI(title="SO-101 tabletop", docs_url=None, redoc_url=None)
-app.mount("/demo", StaticFiles(directory=ROOT / "demo"), name="demo")
+app.mount("/demo", StaticFiles(directory=ROOT / "web"), name="demo")
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 
-def simplify_visual_meshes(model):
-    """Load lower-detail render meshes, never modifying a mesh used for collisions."""
-    with np.load(ROOT / "demo" / "visual_meshes.npz", allow_pickle=False) as assets:
-        for mesh_id in range(model.nmesh):
-            key = model.mesh(mesh_id).name
-            if f"{key}:vertices" not in assets:
-                continue
-            users = np.flatnonzero(
-                (model.geom_type == mujoco.mjtGeom.mjGEOM_MESH) & (model.geom_dataid == mesh_id)
-            )
-            if np.any(model.geom_contype[users] | model.geom_conaffinity[users]):
-                raise ValueError("Demo visual asset refers to a collision mesh")
-            vertices, normals, faces = (assets[f"{key}:{part}"] for part in ("vertices", "normals", "faces"))
-            if len(vertices) > model.mesh_vertnum[mesh_id] or len(faces) > model.mesh_facenum[mesh_id]:
-                raise ValueError("Demo visual mesh exceeds its original allocation")
-            for name, values in (
-                ("vert", vertices),
-                ("normal", normals),
-                ("face", faces),
-            ):
-                start = getattr(model, f"mesh_{name}adr")[mesh_id]
-                getattr(model, f"mesh_{name}")[start : start + len(values)] = values
-                getattr(model, f"mesh_{name}num")[mesh_id] = len(values)
-            start = model.mesh_faceadr[mesh_id]
-            model.mesh_facenormal[start : start + len(faces)] = faces
-            # These visual-only meshes do not need a convex collision graph.
-            model.mesh_graphadr[mesh_id] = -1
+@lru_cache(maxsize=1)
+def scene_description():
+    """Export display geometry once; live frames contain body/camera poses only."""
+    model = build_model(HERE / SCENE_FILE, HERE)
+    types = {
+        int(getattr(mujoco.mjtGeom, "mjGEOM_" + name.upper())): name
+        for name in ("plane", "sphere", "capsule", "ellipsoid", "cylinder", "box", "mesh")
+    }
+    geoms, meshes = [], {}
+    with np.load(ROOT / "assets" / "visual_meshes.npz", allow_pickle=False) as asset:
+        simplified = dict(asset) if str(asset.get("mujoco_version", "")) == mujoco.__version__ else {}
+    for geom in range(model.ngeom):
+        if model.geom_group[geom] > 2:
+            continue
+        kind = types.get(int(model.geom_type[geom]))
+        if kind is None:
+            continue
+        material = int(model.geom_matid[geom])
+        rgba = model.mat_rgba[material] if material >= 0 else model.geom_rgba[geom]
+        if rgba[3] == 0:
+            continue
+        item = {
+            "body": int(model.geom_bodyid[geom]),
+            "type": kind,
+            "pos": model.geom_pos[geom].tolist(),
+            "quat": model.geom_quat[geom].tolist(),
+            "size": model.geom_size[geom].tolist(),
+            "rgba": rgba.tolist(),
+            "wood": material >= 0 and "_wood" in model.material(material).name,
+        }
+        if kind == "mesh":
+            mesh = int(model.geom_dataid[geom])
+            item["mesh"] = str(mesh)
+            if str(mesh) not in meshes:
+                start, count = model.mesh_vertadr[mesh], model.mesh_vertnum[mesh]
+                face, nface = model.mesh_faceadr[mesh], model.mesh_facenum[mesh]
+                name = model.mesh(mesh).name
+                vertices = simplified.get(f"{name}:vertices", model.mesh_vert[start : start + count])
+                faces = simplified.get(f"{name}:faces", model.mesh_face[face : face + nface])
+                meshes[str(mesh)] = {
+                    "vertices": vertices.astype(float).round(7).ravel().tolist(),
+                    "faces": faces.ravel().tolist(),
+                }
+        geoms.append(item)
+    return {"bodies": model.nbody, "geoms": geoms, "meshes": meshes}
+
+
+@app.get("/scene")
+def scene():
+    return scene_description()
 
 
 class KeyboardController:
@@ -188,37 +220,54 @@ class KeyboardController:
         return target, limited
 
 
+class DemoWorld(_World):
+    """Renderer-free demo world reusing the scene's reset and joint-unit conventions."""
+
+    def __init__(self):
+        self.model = build_model(HERE / SCENE_FILE, HERE)
+        model = self.model
+        self.substeps = max(1, round(1 / (30 * model.opt.timestep)))
+        model.opt.timestep = 1 / (30 * self.substeps)
+        self.data = mujoco.MjData(model)
+        self.qadr = np.array([model.joint(name).qposadr[0] for name in JOINTS])
+        self.actuators = np.array([model.actuator(name).id for name in JOINTS])
+        self.lo, self.hi = model.actuator_ctrlrange[self.actuators].T.copy()
+        self.cube_bodies = [model.body(name).id for name in CUBE_BODIES]
+        self.box_body = model.body(BOX_BODY).id
+        randomize = DEFAULTS["randomize"]
+        self.joint_noise = float(randomize.get("joints", 0))
+        self.bodies = [self._body_noise(name, cfg) for name, cfg in randomize["bodies"].items()]
+        self.cameras = {
+            model.camera(name).id: np.array(cfg["pos"]) for name, cfg in randomize["cameras"].items()
+        }
+        self.body_pos0, self.body_quat0, self.cam_pos0 = (
+            model.body_pos.copy(),
+            model.body_quat.copy(),
+            model.cam_pos.copy(),
+        )
+        randomized = {noise.body for noise in self.bodies}
+        self.fixed_free = [
+            body
+            for body in range(1, model.nbody)
+            if self._free_qadr(body) is not None and body not in randomized
+        ]
+
+
 class DemoSession:
     """Own all MuJoCo/GL objects on one thread, including their cleanup."""
 
     def __init__(self):
         """Create one private world for a visitor."""
-        self.env = SO101Env(
-            **{
-                **DEFAULTS,
-                "observation_height": 240,
-                "observation_width": 320,
-                "episode_length": 30 * 600,
-            }
-        )
+        self.world = DemoWorld()
+        self.cameras = DEFAULTS["cameras"]
         self.seed = 7
         self.reset(self.seed)
-        # Only this web demo swaps visual buffers. EnvHub's env.py and collision shapes stay untouched.
-        self.world.renderer.close()
-        simplify_visual_meshes(self.model)
-        self.world.renderer = mujoco.Renderer(self.model, 240, 320)
-        self.world.renderer.scene.flags[mujoco.mjtRndFlag.mjRND_SHADOW] = False
-        self.world.renderer.scene.flags[mujoco.mjtRndFlag.mjRND_REFLECTION] = False
 
     def reset(self, seed):
         """Reset the world and controller to a reproducible scene."""
         self.seed = int(seed) % 1_000_000
-        self.env.reset(seed=self.seed)
-        self.world = self.env._ensure_world()
+        self.world.reset(np.random.default_rng(self.seed), np.array(HOME, dtype=float))
         self.model, self.data = self.world.model, self.world.data
-        # CPU rendering: keep the physics and assets, skip expensive display-only effects.
-        self.world.renderer.scene.flags[mujoco.mjtRndFlag.mjRND_SHADOW] = False
-        self.world.renderer.scene.flags[mujoco.mjtRndFlag.mjRND_REFLECTION] = False
         self.target = self.world.joint_state().astype(float)
         self.controller = KeyboardController(self.model, JOINTS)
         self.site = self.model.site("gripperframe").id
@@ -279,14 +328,21 @@ class DemoSession:
             if np.any(displacement) and actual_motion @ displacement < 0.1 * (displacement @ displacement):
                 self.motion_limit = self.motion_limit or "contact"
         count = self.world.cubes_in_box()
-        self.ended = count == 4 or self.steps >= self.env._max_episode_steps
-        images = {}
-        for name, camera in self.env.cameras.items():
-            buffer = io.BytesIO()
-            Image.fromarray(self.world.render(camera)).save(buffer, format="JPEG", quality=80)
-            images[name] = base64.b64encode(buffer.getvalue()).decode("ascii")
+        self.ended = count == 4 or self.steps >= 30 * 600
+        bodies = np.column_stack([self.data.xpos, self.data.xquat]).round(6).tolist()
+        cameras = {}
+        for key, name in self.cameras.items():
+            camera = self.model.camera(name).id
+            quat = np.empty(4)
+            mujoco.mju_mat2Quat(quat, self.data.cam_xmat[camera])
+            cameras[key] = {
+                "pos": self.data.cam_xpos[camera].round(6).tolist(),
+                "quat": quat.round(6).tolist(),
+                "fovy": float(self.model.cam_fovy[camera]),
+            }
         return {
-            "images": images,
+            "bodies": bodies,
+            "cameras": cameras,
             "joints": self.world.joint_state().round(1).tolist(),
             "target": self.target.round(1).tolist(),
             "limits": self.limits.round(1).tolist(),
@@ -301,13 +357,13 @@ class DemoSession:
 
     def close(self):
         """Release the renderer on its owning thread."""
-        self.env.close()
+        # No renderer or native viewer is allocated by the demo.
 
 
 @app.get("/")
 def index():
     """Serve the playground page."""
-    return FileResponse(ROOT / "demo" / "index.html")
+    return FileResponse(ROOT / "web" / "index.html")
 
 
 @app.get("/health")
@@ -365,7 +421,7 @@ async def session(websocket: WebSocket):
             frame = await loop.run_in_executor(executor, world.update, message)
             frame["server_ms"] = round((time.perf_counter() - started) * 1000, 1)
             await websocket.send_json(frame)
-            await asyncio.sleep(max(0, 1 / 20 - (time.perf_counter() - started)))
+            await asyncio.sleep(max(0, 1 / 30 - (time.perf_counter() - started)))
         await receiver
     except (TimeoutError, WebSocketDisconnect):
         pass

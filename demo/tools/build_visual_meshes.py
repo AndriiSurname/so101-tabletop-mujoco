@@ -7,11 +7,11 @@ import mujoco
 import numpy as np
 import trimesh
 
-sys.path.insert(0, str(Path(__file__).absolute().parents[1]))
-from env import HERE, SCENE_FILE, build_model  # noqa: E402
+sys.path.insert(0, str(Path(__file__).absolute().parents[2]))
+from env import HERE, SCENE_FILE, build_model
 
 model = build_model(HERE / SCENE_FILE, HERE)
-assets = {}
+assets = {"mujoco_version": np.array(mujoco.__version__)}
 original_faces = simplified_faces = 0
 for mesh_id in range(model.nmesh):
     users = np.flatnonzero((model.geom_type == mujoco.mjtGeom.mjGEOM_MESH) & (model.geom_dataid == mesh_id))
@@ -36,5 +36,5 @@ for mesh_id in range(model.nmesh):
     assets[f"{key}:faces"] = np.asarray(low.faces, dtype=np.int32)
     original_faces += len(faces)
     simplified_faces += len(low.faces)
-np.savez_compressed(HERE / "demo" / "visual_meshes.npz", **assets)
+np.savez_compressed(HERE / "demo" / "assets" / "visual_meshes.npz", **assets)
 print(f"Visual triangles: {original_faces:,} -> {simplified_faces:,}. Collision meshes excluded.")

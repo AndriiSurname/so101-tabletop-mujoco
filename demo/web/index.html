@@ -20,8 +20,8 @@
       }
     </script>
     <title>SO-101 table top MuJoCo · LeRobot</title>
-    <link rel="stylesheet" href="/demo/style.css?v=visualizer-1" />
-    <script src="/demo/app.js?v=ik-5axis-1" defer></script>
+    <link rel="stylesheet" href="/demo/style.css?v=webgl-1" />
+    <script type="module" src="/demo/app.js?v=webgl-1"></script>
   </head>
   <body>
     <div class="shell">
@@ -59,11 +59,16 @@
               aria-label="Robot view. Focus here to use keyboard controls."
             >
               <img
-                id="front"
+                id="front-poster"
                 src="/demo/poster.jpg"
                 alt="SO-101 robot and four coloured cubes on a wooden tabletop"
                 draggable="false"
               />
+              <canvas
+                id="front"
+                aria-label="Live front camera view"
+                hidden
+              ></canvas>
               <div class="view-stamp">CAM 01 <span>FRONT</span></div>
               <div class="view-bottom">
                 <span id="keyboard-state"
@@ -115,11 +120,16 @@
               </div>
               <div class="wrist-view">
                 <img
-                  id="wrist"
+                  id="wrist-poster"
                   src="/demo/wrist-poster.jpg"
                   alt="Live camera view from the robot wrist"
                   draggable="false"
-                /><span class="wrist-badge">WRIST CAMERA</span>
+                /><canvas
+                  id="wrist"
+                  aria-label="Live wrist camera view"
+                  hidden
+                ></canvas
+                ><span class="wrist-badge">WRIST CAMERA</span>
               </div>
             </section>
             <section class="controls">

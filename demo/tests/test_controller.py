@@ -5,7 +5,7 @@ import unittest
 import mujoco
 import numpy as np
 
-from app import KeyboardController, simplify_visual_meshes
+from demo.app import DemoSession, KeyboardController
 from env import HERE, HOME, JOINTS, SCENE_FILE, build_model
 
 
@@ -91,23 +91,16 @@ class ControllerTests(unittest.TestCase):
                 requested = axes[:3] * 0.065 * 12 / 30
                 np.testing.assert_allclose(data.site_xpos[controller.site] - before, requested, atol=0.001)
 
-    def test_demo_visual_meshes_do_not_change_physics(self):
-        import copy
-
-        detailed = self.model
-        lightweight = copy.copy(detailed)
-        simplify_visual_meshes(lightweight)
-        self.assertLess(lightweight.mesh_facenum.sum(), detailed.mesh_facenum.sum() // 2)
-        np.testing.assert_array_equal(detailed.body_mass, lightweight.body_mass)
-        np.testing.assert_array_equal(detailed.body_inertia, lightweight.body_inertia)
-        first, second = mujoco.MjData(detailed), mujoco.MjData(lightweight)
-        rng = np.random.default_rng(5)
-        for _ in range(100):
-            first.ctrl[:] = second.ctrl[:] = rng.uniform(-0.3, 0.3, detailed.nu)
-            mujoco.mj_step(detailed, first)
-            mujoco.mj_step(lightweight, second)
-        np.testing.assert_array_equal(first.qpos, second.qpos)
-        np.testing.assert_array_equal(first.qvel, second.qvel)
+    def test_demo_never_creates_a_server_renderer(self):
+        session = DemoSession()
+        try:
+            frame = session.update({})
+            self.assertNotIn("images", frame)
+            self.assertEqual(len(frame["bodies"]), session.model.nbody)
+            self.assertEqual(set(frame["cameras"]), {"front", "wrist"})
+            self.assertFalse(hasattr(session.world, "renderer"))
+        finally:
+            session.close()
 
     def test_tilt_and_roll_rotate_the_tool_without_translating_the_tip(self):
         for pan, roll in [(0, 0), (45, 40), (-45, -30)]:
