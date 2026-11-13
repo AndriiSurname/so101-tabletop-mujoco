@@ -15,6 +15,8 @@ tags: [lerobot, envhub, robotics, simulation, mujoco, so101]
 
 A LeRobot [EnvHub](https://huggingface.co/docs/lerobot/envhub) environment: an SO-101 arm in the turquoise of the LeRobot kits, four painted wooden 3 cm cubes (red, green, blue, yellow) and a green open box on a table in a simple room, simulated with MuJoCo 4.0.1. Each reset places the cubes, the box and the front camera with seeded offsets.
 
+The environment source is [env.py](https://huggingface.co/spaces/lerobot/so101-tabletop-mujoco/blob/main/env.py).
+
 ![Front and wrist cameras](media/cameras.png)
 
 |              |                                                                                                                                                                                                            |
@@ -32,6 +34,7 @@ A LeRobot [EnvHub](https://huggingface.co/docs/lerobot/envhub) environment: an S
 From a LeRobot source checkout with Space EnvHub support, start the server. Docker mode requires Docker and the NVIDIA Container Toolkit. The image installs `requirements.txt`, and `env.py` declares the control rate and joint names in `LEROBOT_SIM`. Serving runs this repository's code, so the server asks for your consent with `--trust_remote_code=true`: read `env.py` and `requirements.txt` first. These commands use the Space-aware EnvHub loader. Replace `<commit>` with a revision from this Space:
 
 ```bash
+uv pip install -e ".[core_scripts,evaluation,remote]"
 lerobot-env-server --envhub=spaces/lerobot/so101-tabletop-mujoco@<commit> --trust_remote_code=true --docker=true
 ```
 
@@ -44,9 +47,24 @@ lerobot-rollout --robot.type=sim \
   --policy.path=<your SO-101 checkpoint> --fps=30
 ```
 
-Without `--robot.env.server.endpoint`, the same command runs the environment in-process (with `--robot.env.trust_remote_code=true` and the requirements installed next to LeRobot). `lerobot-eval` takes the same options as `--env.*`, e.g. `--env.type=envhub --env.hub_path=spaces/lerobot/so101-tabletop-mujoco@<commit> --env.task=so101_tabletop`.
+Without `--robot.env.server.endpoint`, the same command runs the environment in-process (with `--robot.env.trust_remote_code=true` and the requirements installed next to LeRobot).
 
 Observations reach policies as `observation.images.front`, `observation.images.wrist` and `observation.state`; use `--rename_map` if your checkpoint names its cameras differently.
+
+## Evaluate a policy
+
+With the simulator server running, evaluate a compatible SO-101 checkpoint:
+
+```bash
+lerobot-eval --policy.path=<checkpoint> \
+  --env.type=envhub --env.hub_path=spaces/lerobot/so101-tabletop-mujoco@<commit> \
+  --env.task=so101_tabletop \
+  --env.server.endpoint=tcp/127.0.0.1:7448 \
+  --eval.n_episodes=10 --eval.batch_size=1 \
+  --eval.use_async_envs=false
+```
+
+Install your policy's extra as needed, and use `--rename_map` if its camera names differ.
 
 ## In-process
 
@@ -69,5 +87,5 @@ envs = make_env(HubEnvConfig(hub_path="spaces/lerobot/so101-tabletop-mujoco@<com
 
 ## Licenses
 
-- This environment is Apache-2.0, including `textures/wood.png` (generated procedurally for it).
-- `robotstudio_so101/` is MuJoCo Menagerie's SO-101 model (commit `0059d4335f8156206f63a35662313385f7ad6d74`), derived from TheRobotStudio's SO-ARM100, under the Apache-2.0 license in that folder.
+- This environment is [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0), including `textures/wood.png` (generated procedurally for it).
+- `robotstudio_so101/` is MuJoCo Menagerie's SO-101 model (commit `0059d4335f8156206f63a35662313385f7ad6d74`), derived from TheRobotStudio's SO-ARM100, under its bundled [Apache-2.0 license](https://huggingface.co/spaces/lerobot/so101-tabletop-mujoco/blob/main/robotstudio_so101/LICENSE).
