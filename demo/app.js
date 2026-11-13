@@ -99,8 +99,8 @@ function render(frame) {
   $("cube-count").innerHTML = `${frame.cubes}<span>/ 4</span>`;
   $("progress").style.width = `${frame.cubes * 25}%`;
   $("mission-hint").textContent = frame.success
-    ? "All four! Nicely done. Try a new scene?"
-    : "Pick up a cube. Find the green box. Repeat.";
+    ? "All four cubes are in the box."
+    : "Put all four cubes in the green box.";
   const seconds = Math.floor(frame.sim_time);
   $("sim-time").textContent =
     `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
@@ -152,9 +152,9 @@ function connect() {
   )
     return;
   $("start").disabled = true;
-  $("start").textContent = "Setting up your tabletop…";
+  $("start").textContent = "Starting simulation…";
   $("connection").textContent = "STARTING SIMULATION";
-  setStatus("Building your private world and warming up the CPU renderer…");
+  setStatus("Starting the simulation and CPU renderer…");
   const protocol = location.protocol === "https:" ? "wss:" : "ws:";
   socket = new WebSocket(`${protocol}//${location.host}/ws`);
   socket.onmessage = (event) => {
@@ -193,7 +193,7 @@ function connect() {
     setEnabled(false);
     $("start-overlay").hidden = false;
     $("start").disabled = false;
-    $("start").innerHTML = "Start your session <span>→</span>";
+    $("start").innerHTML = "Start simulation <span>→</span>";
     $("live-dot").classList.remove("connected");
     $("connection").textContent = "SESSION ENDED";
     $("disconnect").hidden = true;
@@ -213,7 +213,7 @@ $("reset").addEventListener("click", () => {
 $("shuffle").addEventListener("click", () => {
   clearKeys();
   pending = { command: "reset", seed: Math.floor(Math.random() * 1000000) };
-  setStatus("A fresh arrangement. Same robot, new challenge.");
+  setStatus("Scene reset with a new seed.");
 });
 $("home").addEventListener("click", () => {
   clearKeys();

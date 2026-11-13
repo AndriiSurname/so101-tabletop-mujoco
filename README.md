@@ -1,5 +1,5 @@
 ---
-title: SO-101 tabletop playground
+title: SO-101 table top MuJoCo
 emoji: 🤖
 colorFrom: green
 colorTo: blue
@@ -11,13 +11,13 @@ library_name: lerobot
 tags: [lerobot, envhub, robotics, simulation, mujoco, so101, keyboard-control]
 ---
 
-# SO-101 tabletop playground
+# SO-101 table top MuJoCo
 
-A CPU-only, keyboard-controlled MuJoCo playground and a reusable LeRobot EnvHub in one repository. Each browser session gets an independent world. No policy checkpoint or GPU is required.
+A keyboard-controlled MuJoCo demo and LeRobot EnvHub environment. Each browser session gets an independent world. No policy checkpoint or GPU is required.
 
-## Try the playground
+## Interactive demo
 
-Click **Start your session**, then click the main camera view to focus keyboard controls:
+Click **Start simulation**, then click the main camera view to focus keyboard controls:
 
 | Control                  | Action                                           |
 | ------------------------ | ------------------------------------------------ |

@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#f8f7f3" />
-    <title>SO-101 tabletop · LeRobot playground</title>
+    <title>SO-101 table top MuJoCo · LeRobot</title>
     <link rel="stylesheet" href="/demo/style.css" />
     <script src="/demo/app.js" defer></script>
   </head>
@@ -19,22 +19,17 @@
             width="35"
             height="27"
           /><strong>LeRobot</strong><span class="divider"></span
-          ><span>playground</span></a
+          ><span>EnvHub</span></a
         >
       </header>
       <main>
         <section class="intro">
           <div>
-            <p class="eyebrow">SO-101 TABLETOP</p>
-            <h1>Small robot. <span>Your move.</span></h1>
+            <h1>SO-101 table top MuJoCo</h1>
             <p class="subtitle">
-              Meet the SO-101. Take the controls, explore the tabletop, and try
-              putting four cubes in the green box.
+              Control the SO-101 with your keyboard and put four cubes in the
+              green box.
             </p>
-          </div>
-          <div class="runtime-tags">
-            <span><i></i> MuJoCo physics</span><span>CPU rendering</span
-            ><span>No robot required</span>
           </div>
         </section>
         <div class="workspace" id="playground">
@@ -44,7 +39,7 @@
                 <span class="live-dot" id="live-dot"></span
                 ><strong>Tabletop view</strong>
               </div>
-              <span class="mono" id="connection">READY WHEN YOU ARE</span>
+              <span class="mono" id="connection">READY</span>
             </div>
             <div
               class="viewport"
@@ -66,11 +61,10 @@
               </div>
               <div class="start-overlay" id="start-overlay">
                 <div>
-                  <span class="overlay-icon">↗</span>
-                  <h2>Take it for a spin.</h2>
-                  <p>A fresh tabletop, just for you.</p>
+                  <h2>Interactive demo</h2>
+                  <p>Control the arm with your keyboard or the buttons.</p>
                   <button class="primary" id="start">
-                    Start your session <span>→</span></button
+                    Start simulation <span>→</span></button
                   ><small
                     >Runs on CPU · first frame may take a few seconds</small
                   >
@@ -105,24 +99,21 @@
           <aside class="sidebar">
             <section class="mission">
               <div class="section-title">
-                <h2>The challenge</h2>
+                <h2>Task</h2>
                 <span class="mono" id="sim-time">00:00</span>
               </div>
               <div class="mission-main">
                 <span id="cube-count">0<span>/ 4</span></span>
                 <div>
                   <strong>Cubes in the box</strong>
-                  <p id="mission-hint">
-                    Pick up a cube. Find the green box. Repeat.
-                  </p>
+                  <p id="mission-hint">Put all four cubes in the green box.</p>
                 </div>
               </div>
               <div class="progress-track"><div id="progress"></div></div>
             </section>
             <section class="wrist-panel">
               <div class="panel-heading">
-                <strong>From the gripper</strong
-                ><span class="mono">CAM 02</span>
+                <strong>Wrist camera</strong><span class="mono">CAM 02</span>
               </div>
               <div class="wrist-view">
                 <img
@@ -135,7 +126,7 @@
             </section>
             <section class="controls">
               <div class="section-title">
-                <h2>Make your move</h2>
+                <h2>Controls</h2>
                 <label class="precision"
                   ><input type="checkbox" id="precision" /> Slow mode</label
                 >
@@ -217,26 +208,23 @@
           </aside>
         </div>
         <p id="status" class="status" role="status" aria-live="polite">
-          Your session has its own simulated world. No sign-in, no shared
-          controls.
+          Each session runs an independent simulation on CPU.
         </p>
         <section class="about">
           <div>
-            <p class="eyebrow">A PLAYGROUND. ALSO AN ENVIRONMENT.</p>
-            <h2>Try it here.<br />Run it with LeRobot.</h2>
+            <h2>How to run it?</h2>
           </div>
           <div>
             <p>
-              This is a real MuJoCo simulation of the six-joint SO-101, with the
-              same scene, robot assets and task as the EnvHub environment. The
-              web demo uses lower-resolution cameras to keep CPU rendering
-              light.
+              Run the environment locally with LeRobot. The web demo uses
+              lower-resolution cameras and simplified visual meshes for CPU
+              rendering.
             </p>
             <a
               href="https://huggingface.co/docs/lerobot/main/en/envhub"
               target="_blank"
               rel="noreferrer"
-              >Explore EnvHub documentation <span>↗</span></a
+              >EnvHub documentation <span>↗</span></a
             >
             <details>
               <summary>Run this environment with LeRobot</summary>
