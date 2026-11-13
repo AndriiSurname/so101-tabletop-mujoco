@@ -1,4 +1,8 @@
 import * as THREE from "./vendor/three.module.js";
+import {
+  mergeVertices,
+  toCreasedNormals,
+} from "./vendor/BufferGeometryUtils.js";
 
 const quaternion = (q) => new THREE.Quaternion(q[1], q[2], q[3], q[0]);
 
@@ -44,11 +48,15 @@ export async function createViewer() {
       new THREE.Float32BufferAttribute(data.vertices, 3),
     );
     geometry.setIndex(data.faces);
-    geometry.setAttribute(
-      "normal",
-      new THREE.Float32BufferAttribute(data.normals, 3),
-    );
-    meshes.set(id, geometry);
+    // STL normals smooth across mechanical edges, exposing the triangulation.
+    // Work in millimetres so the utility's position hash cannot join nearby surfaces.
+    geometry.scale(1000, 1000, 1000);
+    const creased = toCreasedNormals(geometry, Math.PI / 5);
+    const display = mergeVertices(creased, 1e-6);
+    display.scale(0.001, 0.001, 0.001);
+    geometry.dispose();
+    creased.dispose();
+    meshes.set(id, display);
   }
   const wood = new THREE.TextureLoader().load("/demo/wood.png");
   wood.colorSpace = THREE.SRGBColorSpace;

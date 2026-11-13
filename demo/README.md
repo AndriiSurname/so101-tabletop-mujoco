@@ -45,7 +45,7 @@ Hold a key or button to move. The controller solves XYZ, tilt and roll together,
 - `requirements.txt`: demo dependencies, independent of the root environment requirements.
 - `tests/`: controller, motor tracking and pose-stream checks.
 
-The browser uses the original full-resolution robot meshes and normals. Physics and controls run at 30 Hz; the browser draws and interpolates poses independently. Hidden tabs pause the session. Browser views are visualizations, not the RGB camera observations used for policy evaluation.
+The browser uses the original full-resolution robot meshes, with crease-preserving normals prepared in the browser. Physics and controls run at 30 Hz; the browser draws and interpolates poses independently. Hidden tabs pause the session. Browser views are visualizations, not the RGB camera observations used for policy evaluation.
 
 ## Checks
 
