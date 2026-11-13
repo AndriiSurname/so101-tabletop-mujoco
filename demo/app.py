@@ -303,7 +303,7 @@ class DemoSession:
                 raise ValueError("Expected six finite joint targets")
             self.target = np.clip(target, *self.limits)
         elif command == "gripper":
-            self.target[5] = 90 if self.target[5] < 50 else 0
+            self.target[5] = 90 if self.target[5] < 50 else 10
         elif command != "step":
             raise ValueError("Unknown command")
         if command in ("home", "joints"):
