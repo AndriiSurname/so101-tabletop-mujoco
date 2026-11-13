@@ -36,7 +36,7 @@ Open http://localhost:7860. No server GPU or software renderer is required; the 
 | Shift or Slow mode  | Precision movement                 |
 | Joint sliders       | Set joint targets directly         |
 
-Hold a key or button to move. The controller solves XYZ, tilt and roll together, with bounded pose tracking and joint limits. The third rotation component is unconstrained. Reset replays the same seed; New scene changes it. End session releases the world. There are two concurrent sessions by default (`DEMO_MAX_SESSIONS`).
+Hold a key or button to move. The controller solves XYZ, tilt and roll together, with bounded pose tracking and joint limits. The third rotation component is unconstrained. After all four cubes are in the box, the demo shows the result for two seconds and automatically resets to the same seed. Reset replays the same seed; New scene changes it. End session releases the world. There are two concurrent sessions by default (`DEMO_MAX_SESSIONS`).
 
 ## Layout
 

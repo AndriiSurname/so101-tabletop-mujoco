@@ -93,6 +93,7 @@ function render(frame) {
     socket?.close();
     return;
   }
+  if (latest?.success && !frame.success) setStatus("");
   latest = frame;
   $("cube-count").innerHTML = `${frame.cubes}<span>/ 4</span>`;
   viewer.update(frame);
@@ -117,11 +118,10 @@ function render(frame) {
     setStatus("");
   }
   lastMotionLimit = Boolean(frame.motion_limit);
-  if (frame.success)
-    setStatus(
-      "All four cubes are in the box. Reset to replay, or try a new scene.",
-    );
-  else if (frame.ended)
+  if (frame.success) {
+    clearKeys();
+    setStatus("All four cubes are in the box. Resetting…");
+  } else if (frame.ended)
     setStatus(
       "This session reached its time limit. Reset the scene to continue.",
     );

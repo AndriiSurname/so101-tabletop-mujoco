@@ -1,6 +1,7 @@
 """Regression checks for keyboard IK, without rendering or a GPU."""
 
 import unittest
+from unittest.mock import patch
 
 import mujoco
 import numpy as np
@@ -90,6 +91,33 @@ class ControllerTests(unittest.TestCase):
                     mujoco.mj_step(self.model, data, nstep=8)
                 requested = axes[:3] * 0.065 * 12 / 30
                 np.testing.assert_allclose(data.site_xpos[controller.site] - before, requested, atol=0.001)
+
+    def test_success_resets_to_the_same_seed_after_two_seconds(self):
+        session = DemoSession()
+        try:
+            world = session.world
+            for body, xy in zip(
+                world.cube_bodies, [(-0.018, -0.018), (-0.018, 0.018), (0.018, -0.018), (0.018, 0.018)]
+            ):
+                adr = world._free_qadr(body)
+                rotation = session.data.xmat[world.box_body].reshape(3, 3)
+                session.data.qpos[adr : adr + 3] = session.data.xpos[world.box_body] + rotation @ [*xy, 0.02]
+                session.data.qpos[adr + 3 : adr + 7] = session.data.xquat[world.box_body]
+            mujoco.mj_forward(session.model, session.data)
+            with patch("demo.app.time.monotonic", return_value=100):
+                frame = session.update({})
+            self.assertEqual(frame["cubes"], 4)
+            self.assertTrue(frame["success"])
+            with patch("demo.app.time.monotonic", return_value=101.9):
+                self.assertTrue(session.update({})["success"])
+            with patch("demo.app.time.monotonic", return_value=102.1):
+                frame = session.update({})
+            self.assertEqual(frame["seed"], 7)
+            self.assertFalse(frame["success"])
+            self.assertEqual(frame["cubes"], 0)
+            self.assertIsNone(session.reset_at)
+        finally:
+            session.close()
 
     def test_demo_never_creates_a_server_renderer(self):
         session = DemoSession()

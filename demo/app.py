@@ -281,6 +281,7 @@ class DemoSession:
         self.motion_limit = ""
         self.steps = 0
         self.ended = False
+        self.reset_at = None
         self.last_time = time.monotonic()
         self.last_action = self.target.copy()
 
@@ -293,6 +294,9 @@ class DemoSession:
     def update(self, message):
         """Apply one command, advance physics and return the two camera views."""
         command = message.get("command", "step")
+        auto_reset = self.reset_at is not None and time.monotonic() >= self.reset_at
+        if auto_reset:
+            self.reset(self.seed)
         if command == "reset":
             self.reset(message.get("seed", self.seed))
         elif command == "home":
@@ -313,6 +317,8 @@ class DemoSession:
         axes = np.asarray(message.get("axes", [0] * 6), dtype=float)
         if axes.shape != (6,) or not np.isfinite(axes).all():
             raise ValueError("Expected six finite control axes")
+        if auto_reset:
+            axes = np.zeros(6)
         self.motion_limit = ""
         before_tip = self.data.site_xpos[self.site].copy()
         if not self.ended:
@@ -333,6 +339,8 @@ class DemoSession:
             if np.any(displacement) and actual_motion @ displacement < 0.1 * (displacement @ displacement):
                 self.motion_limit = self.motion_limit or "contact"
         count = self.world.cubes_in_box()
+        if count == 4 and self.reset_at is None:
+            self.reset_at = time.monotonic() + 2
         self.ended = count == 4 or self.steps >= 30 * 600
         bodies = np.column_stack([self.data.xpos, self.data.xquat]).round(6).tolist()
         cameras = {}
