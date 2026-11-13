@@ -96,14 +96,6 @@ function render(frame) {
   latest = frame;
   for (const name of ["front", "wrist"])
     $(name).src = `data:image/jpeg;base64,${frame.images[name]}`;
-  $("cube-count").innerHTML = `${frame.cubes}<span>/ 4</span>`;
-  $("progress").style.width = `${frame.cubes * 25}%`;
-  $("mission-hint").textContent = frame.success
-    ? "All four cubes are in the box."
-    : "Put all four cubes in the green box.";
-  const seconds = Math.floor(frame.sim_time);
-  $("sim-time").textContent =
-    `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
   sliders.forEach((slider, i) => {
     slider.min = frame.limits[0][i];
     slider.max = frame.limits[1][i];
@@ -131,9 +123,7 @@ function render(frame) {
           : "At a reach or contact limit. Try another direction, or use Home pose.",
     );
   } else if (lastMotionLimit) {
-    setStatus(
-      "WASD moves across the table · Q/E moves up/down · arrows tilt/roll · Space opens or closes the gripper.",
-    );
+    setStatus("");
   }
   lastMotionLimit = Boolean(frame.motion_limit);
   if (frame.success)
@@ -167,16 +157,14 @@ function connect() {
       connected = true;
       $("start-overlay").hidden = true;
       $("live-dot").classList.add("connected");
-      $("connection").textContent = "LIVE · YOUR SESSION";
+      $("connection").textContent = "LIVE";
       $("disconnect").hidden = false;
       setEnabled(true);
       $("viewport").focus();
       lastFrame = 0;
       fps = 0;
       timer = setInterval(sendNext, 50);
-      setStatus(
-        "WASD moves across the table · Q/E moves up/down · arrows tilt/roll · Space opens or closes the gripper.",
-      );
+      setStatus("");
     }
     render(frame);
   };

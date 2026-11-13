@@ -26,10 +26,6 @@
         <section class="intro">
           <div>
             <h1>SO-101 table top MuJoCo</h1>
-            <p class="subtitle">
-              Control the SO-101 with your keyboard and put four cubes in the
-              green box.
-            </p>
           </div>
         </section>
         <div class="workspace" id="playground">
@@ -61,8 +57,6 @@
               </div>
               <div class="start-overlay" id="start-overlay">
                 <div>
-                  <h2>Interactive demo</h2>
-                  <p>Control the arm with your keyboard or the buttons.</p>
                   <button class="primary" id="start">
                     Start simulation <span>→</span>
                   </button>
@@ -88,27 +82,12 @@
             </div>
             <div class="joint-panel">
               <div class="section-title">
-                <h2>Fine-tune each joint</h2>
-                <span>Drag to set a target</span>
+                <h2>Joints</h2>
               </div>
               <div id="joint-sliders" class="joint-sliders"></div>
             </div>
           </section>
           <aside class="sidebar">
-            <section class="mission">
-              <div class="section-title">
-                <h2>Task</h2>
-                <span class="mono" id="sim-time">00:00</span>
-              </div>
-              <div class="mission-main">
-                <span id="cube-count">0<span>/ 4</span></span>
-                <div>
-                  <strong>Cubes in the box</strong>
-                  <p id="mission-hint">Put all four cubes in the green box.</p>
-                </div>
-              </div>
-              <div class="progress-track"><div id="progress"></div></div>
-            </section>
             <section class="wrist-panel">
               <div class="panel-heading">
                 <strong>Wrist camera</strong><span class="mono">CAM 02</span>
@@ -198,10 +177,6 @@
                 ><strong id="gripper-label">Open / close gripper</strong
                 ><kbd>SPACE</kbd>
               </button>
-              <p class="tip">
-                <span>↳</span> Start with the gripper above a cube. Use slow
-                mode for the last few centimetres.
-              </p>
             </section>
           </aside>
         </div>
@@ -211,24 +186,16 @@
             <h2>How to run it?</h2>
           </div>
           <div>
-            <p>Run the environment locally with LeRobot.</p>
             <a
               href="https://huggingface.co/docs/lerobot/main/en/envhub"
               target="_blank"
               rel="noreferrer"
               >EnvHub documentation <span>↗</span></a
             >
-            <details>
-              <summary>Run this environment with LeRobot</summary>
-              <pre><code>lerobot-env-server \
+
+            <pre><code>lerobot-env-server \
   --envhub=spaces/lerobot/so101-tabletop-mujoco \
   --trust_remote_code=true --docker=true</code></pre>
-              <p>
-                With the Space-aware EnvHub loader. For reproducible
-                experiments, append
-                <code>@&lt;commit&gt;</code> to the repository ID.
-              </p>
-            </details>
           </div>
         </section>
       </main>

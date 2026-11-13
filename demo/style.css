@@ -864,3 +864,10 @@ footer button[hidden] {
   height: 27px;
   object-fit: contain;
 }
+
+.status:empty {
+  display: none;
+}
+.about {
+  padding-top: 28px;
+}
