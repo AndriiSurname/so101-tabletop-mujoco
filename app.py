@@ -262,16 +262,17 @@ class DemoSession:
         self.motion_limit = ""
         before_tip = self.data.site_xpos[self.site].copy()
         if not self.ended:
-            if np.any(axes):
-                self.move_tip(np.clip(axes, -1, 1), dt * (0.3 if message.get("precision") else 1))
-            else:
-                self.controller.last_axes = None
-            # Advance the original 30 Hz physics, rendering only once per browser update.
+            # Update IK at each 30 Hz control tick, even when CPU rendering produces fewer frames.
             ticks = max(1, min(3, round(dt * 30)))
-            delta = np.clip(self.target - self.last_action, [-5] * 5 + [-12], [5] * 5 + [12])
-            self.last_action += delta
-            self.data.ctrl[self.world.actuators] = self.world.to_ctrl(self.last_action)
-            mujoco.mj_step(self.model, self.data, nstep=self.world.substeps * ticks)
+            if not np.any(axes):
+                self.controller.last_axes = None
+            for _ in range(ticks):
+                if np.any(axes):
+                    self.move_tip(np.clip(axes, -1, 1), dt / ticks * (0.3 if message.get("precision") else 1))
+                delta = np.clip(self.target - self.last_action, [-5] * 5 + [-12], [5] * 5 + [12])
+                self.last_action += delta
+                self.data.ctrl[self.world.actuators] = self.world.to_ctrl(self.last_action)
+                mujoco.mj_step(self.model, self.data, nstep=self.world.substeps)
             self.steps += ticks
             displacement = axes[:3] * 0.065 * dt * (0.3 if message.get("precision") else 1)
             actual_motion = self.data.site_xpos[self.site] - before_tip
