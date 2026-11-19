@@ -35,14 +35,14 @@ From a LeRobot source checkout with Space EnvHub support, start the server. Dock
 
 ```bash
 uv pip install -e ".[core_scripts,evaluation,remote]"
-lerobot-env-server --envhub=spaces/lerobot/so101-tabletop-mujoco@<commit> --trust_remote_code=true --docker=true
+lerobot-env-server --envhub=lerobot/so101-tabletop-mujoco@<commit> --trust_remote_code=true --docker=true
 ```
 
 Then drive it as a robot, here with a policy:
 
 ```bash
 lerobot-rollout --robot.type=sim \
-  --robot.env.type=envhub --robot.env.hub_path=spaces/lerobot/so101-tabletop-mujoco@<commit> --robot.env.task=so101_tabletop \
+  --robot.env.type=envhub --robot.env.hub_path=lerobot/so101-tabletop-mujoco@<commit> --robot.env.task=so101_tabletop \
   --robot.env.server.endpoint=tcp/127.0.0.1:7448 \
   --policy.path=<your SO-101 checkpoint> --fps=30
 ```
@@ -57,7 +57,7 @@ With the simulator server running, evaluate a compatible SO-101 checkpoint:
 
 ```bash
 lerobot-eval --policy.path=<checkpoint> \
-  --env.type=envhub --env.hub_path=spaces/lerobot/so101-tabletop-mujoco@<commit> \
+  --env.type=envhub --env.hub_path=lerobot/so101-tabletop-mujoco@<commit> \
   --env.task=so101_tabletop \
   --env.server.endpoint=tcp/127.0.0.1:7448 \
   --eval.n_episodes=10 --eval.batch_size=1 \
@@ -71,7 +71,7 @@ Install your policy's extra as needed, and use `--rename_map` if its camera name
 ```python
 from lerobot.envs import HubEnvConfig, make_env
 
-envs = make_env(HubEnvConfig(hub_path="spaces/lerobot/so101-tabletop-mujoco@<commit>", trust_remote_code=True), n_envs=1)
+envs = make_env(HubEnvConfig(hub_path="lerobot/so101-tabletop-mujoco@<commit>", trust_remote_code=True), n_envs=1)
 ```
 
 `make_env_kwargs` (`--env.make_env_kwargs` on the command line) override the defaults of `SO101Env` in `env.py` (episode length, image size, cameras, initial joints, reset randomization). Headless machines need `MUJOCO_GL=egl`.
