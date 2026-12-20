@@ -1,7 +1,21 @@
-.venv/
-.cache/
+# Python
 __pycache__/
 *.pyc
-.preview/
+.env
 
-.ruff_cache/
+# Outputs & media
+*.mp4
+debug_sort.png
+*.bak
+
+# Datasets & model checkpoints (hosted on Hugging Face)
+*dataset*/
+robo_arm_50k_prev/
+outputs/
+*.safetensors
+*.pt
+*.pth
+
+# Logs & previews
+MUJOCO_LOG.TXT
+wrist_preview.png
